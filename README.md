@@ -29,10 +29,11 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 |---|---|---|
 | 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
 | 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
+| 3 | `atdd:implement-scenario` | One scenario taken from red to green, outside-in: the real protocol-driver operations it needs (in-process, API or UI), the production code, and unit and integration tests at lower levels where the rules have more cases than the example. Other scenarios stay red for the right reason |
 
 Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
 
-More steps (implementing protocol drivers per channel, stubbing external systems, driving the implementation to green) will be added later.
+More steps will be added later.
 
 ## Install
 
@@ -48,6 +49,7 @@ More steps (implementing protocol drivers per channel, stubbing external systems
 skills/
   analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
   create-dsl/            SKILL.md, references/<language>.md, evals/
+  implement-scenario/    SKILL.md, references/drivers.md, evals/
 ```
 
 Run a skill's evals with `claude plugin eval skills/<skill> --allow-tools Write,Edit,Bash --scaffold`.

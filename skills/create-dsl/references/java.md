@@ -64,7 +64,8 @@ public interface ShopDriver {
     List<String> search(String query);
 }
 
-public final class PendingDriver implements ShopDriver {
+/** Real drivers extend this and override only what they implement so far. */
+public class PendingDriver implements ShopDriver {
     private static UnsupportedOperationException pending(String op) {
         return new UnsupportedOperationException("Protocol driver not implemented yet: " + op);
     }

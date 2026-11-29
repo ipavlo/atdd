@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: typescript-implement-named-scenario
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  R2.E1 passes through a real (in-process or API) driver that extends or falls back to the
+  pending driver for unimplemented operations. Production code for groups, expenses and
+  balances exists in src/ with the cent-rounding rule in domain code, specified by unit tests
+  that cover more cases than the scenario (other splits, remainders). The acceptance specs are
+  unchanged. The other acceptance tests still fail only with not-implemented errors (or pass
+  if they need no extra operations), unit tests pass, and tsc is clean.

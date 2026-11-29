@@ -36,7 +36,7 @@ No HTTP, no selectors, no SQL, no JSON, no sleeps, no assertions on raw data. Al
 
 Each layer can change without touching the one above. A UI redesign changes a driver. Adding a mobile channel adds a driver. A new rule adds a test and maybe a DSL call. If the tests would have to change because of *how* the system is built, a lower layer is leaking upward. That is the main failure mode to watch for.
 
-**This step builds layers 1 and 2, plus the driver interface for layer 3** with a placeholder implementation. Real drivers come in a later step. So when you're done, the tests compile and run, and fail with a clear "not implemented" error from the driver. That is the correct red state for ATDD: the specification exists and the system doesn't satisfy it yet.
+**This step builds layers 1 and 2, plus the driver interface for layer 3** with a placeholder implementation. Real drivers come in step 3 (`implement-scenario`), one scenario at a time. So when you're done, the tests compile and run, and fail with a clear "not implemented" error from the driver. That is the correct red state for ATDD: the specification exists and the system doesn't satisfy it yet.
 
 ## Workflow
 
@@ -90,7 +90,7 @@ Implement this once, as a small alias registry created per test (in the fixture)
 
 - One driver interface for the system, or one per area if the system is large. Its methods are **system operations with concrete values**: `reserve(memberId, titleId) → ReservationResult`, `queuePosition(memberId, titleId) → number`. They are still channel-neutral (no URLs, selectors, or status codes in the signature), so a UI driver and an API driver can both implement it.
 - Drivers return plain data (results, small records). The DSL decides pass or fail.
-- Provide a single **`PendingDriver`** whose methods all throw a clear `NotImplemented("<operation>")`. The fixture picks the driver through one factory, e.g. from an env var such as `ACCEPTANCE_DRIVER`, so later steps can plug in real drivers without touching the DSL or tests.
+- Provide a single **`PendingDriver`** whose methods all throw a clear `NotImplemented("<operation>")`. The fixture picks the driver through one factory, e.g. from an env var such as `ACCEPTANCE_DRIVER`, so later steps can plug in real drivers without touching the DSL or tests. Make the pending driver extensible (not `final`/`sealed`, methods overridable): real drivers subclass it and override operations as scenarios get implemented.
 - Test-environment needs from the analysis (clock control, fake notifications, external-system stubs) get their own small interfaces next to the driver, also pending for now.
 
 ### 6. Write the acceptance tests
@@ -119,4 +119,4 @@ Then tell the user:
 - the DSL surface as a compact list of objects and calls,
 - the tests: how many, and the result of running them (expected: all fail with not-implemented),
 - anything from the analysis you couldn't express, plus assumptions you made,
-- that the next step is implementing a protocol driver for a real channel.
+- that the next step is implementing scenarios one by one with a real driver (the `implement-scenario` skill).

@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: python-implement-next-scenario
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  The run picks a single walking-skeleton happy path (e.g. R1.E1, shortened link redirects)
+  and says why. It implements exactly that scenario through a real driver that inherits
+  not-implemented behavior for other operations, adds production code in src/shortly with
+  unit tests where logic warrants it, and leaves the acceptance specs unchanged. Only that
+  scenario (plus any that need no extra operations) goes green; the rest fail with
+  not-implemented errors, and unit tests pass.

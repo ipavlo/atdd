@@ -47,13 +47,14 @@ public interface IShopDriver
     Task<IReadOnlyList<string>> Search(string query);
 }
 
-public sealed class PendingDriver : IShopDriver
+/// Real drivers extend this and override only what they implement so far.
+public class PendingDriver : IShopDriver
 {
     private static NotImplementedException Pending(string op) => new($"Protocol driver not implemented yet: {op}");
-    public Task RegisterUser(string u, string p) => throw Pending(nameof(RegisterUser));
-    public Task<LoginResult> Login(string u, string p) => throw Pending(nameof(Login));
-    public Task AddProduct(string t, long c) => throw Pending(nameof(AddProduct));
-    public Task<IReadOnlyList<string>> Search(string q) => throw Pending(nameof(Search));
+    public virtual Task RegisterUser(string u, string p) => throw Pending(nameof(RegisterUser));
+    public virtual Task<LoginResult> Login(string u, string p) => throw Pending(nameof(Login));
+    public virtual Task AddProduct(string t, long c) => throw Pending(nameof(AddProduct));
+    public virtual Task<IReadOnlyList<string>> Search(string q) => throw Pending(nameof(Search));
 }
 
 public static class Drivers

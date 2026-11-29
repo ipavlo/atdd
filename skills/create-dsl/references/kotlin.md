@@ -51,7 +51,8 @@ interface ShopDriver {
     fun search(query: String): List<String>
 }
 
-class PendingDriver : ShopDriver {
+/** Real drivers extend this and override only what they implement so far. */
+open class PendingDriver : ShopDriver {
     private fun pending(op: String): Nothing = throw NotImplementedError("Protocol driver not implemented yet: $op")
     override fun registerUser(username: String, password: String) = pending("registerUser")
     override fun login(username: String, password: String) = pending("login")
