@@ -50,6 +50,7 @@ More steps will be added later.
 
 ```
 .claude-plugin/        plugin.json, marketplace.json
+hooks/                 hooks.json, task-rules.md (session-start rule)
 skills/
   analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
   create-dsl/            SKILL.md, references/<language>.md, evals/
