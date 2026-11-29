@@ -56,8 +56,8 @@ More steps will be added later.
 ## Install
 
 ```bash
-/plugin marketplace add /path/to/lish      # or the git URL
-/plugin install atdd@lish
+/plugin marketplace add /path/to/atdd      # or the git URL
+/plugin install atdd@atdd
 ```
 
 ## Layout

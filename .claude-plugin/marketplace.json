@@ -1,5 +1,5 @@
 {
-  "name": "lish",
+  "name": "atdd",
   "description": "Acceptance test-driven development plugins for Claude Code.",
   "owner": {
     "name": "Pavlo Ishchenko"
