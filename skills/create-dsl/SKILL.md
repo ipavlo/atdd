@@ -38,6 +38,8 @@ Each layer can change without touching the one above. A UI redesign changes a dr
 
 **This step builds layers 1 and 2, plus the driver interface for layer 3** with a placeholder implementation. Real drivers come in step 3 (`implement-scenario`), one scenario at a time. So when you're done, the tests compile and run, and fail with a clear "not implemented" error from the driver. That is the correct red state for ATDD: the specification exists and the system doesn't satisfy it yet.
 
+**Task tracking:** track this work as tasks: driver interface, DSL surface, one task per capability's acceptance tests (listing scenario IDs), and the red-state run. The full rule is in the plugin's `hooks/task-rules.md`.
+
 ## Workflow
 
 ### 1. Find the analysis

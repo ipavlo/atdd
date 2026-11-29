@@ -17,6 +17,8 @@ inner loop  │   ┌─ unit / integration test ─ red → green → refactor 
 
 One scenario at a time keeps each step small, keeps the codebase always shippable, and makes the acceptance test the definition of done. Don't implement scenarios nobody picked, even if the code is "right there". Leave them red, and the next run of this skill picks them up.
 
+**Task tracking:** every scenario is its own task. If no task list exists yet, create a pending task for each scenario that isn't green, then keep exactly one in progress. Mark it completed only when the acceptance test passes with the normal command. The full rule is in the plugin's `hooks/task-rules.md`.
+
 ## Ground rules
 
 - **The specification is fixed.** Don't edit the acceptance test, and don't weaken a DSL check to make it pass. If the scenario looks wrong or contradicts another one, stop and tell the user. That's a requirements conversation, not a coding decision. Adding DSL calls or defaults that keep the language channel-neutral is fine.

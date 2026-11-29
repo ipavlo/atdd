@@ -31,6 +31,10 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 | 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
 | 3 | `atdd:implement-scenario` | One scenario taken from red to green, outside-in: the real protocol-driver operations it needs (in-process, API or UI), the production code, and unit and integration tests at lower levels where the rules have more cases than the example. Other scenarios stay red for the right reason |
 
+## Session-start hook: task tracking
+
+`hooks/hooks.json` runs a `SessionStart` hook that injects `hooks/task-rules.md` into every session where the plugin is enabled. The rule: all work goes through Claude Code's task management, and every scenario, or group of scenarios, is always its own task, named by its IDs (`R2.E1 Uneven cents: implement`). Edit `hooks/task-rules.md` to change the rule.
+
 Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
 
 More steps will be added later.
