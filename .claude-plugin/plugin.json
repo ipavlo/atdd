@@ -1,7 +1,16 @@
 {
   "name": "atdd",
-  "version": "0.1.0",
-  "description": "Acceptance test-driven development: analyze requirements into concrete examples, then build a domain-language acceptance-test DSL (Dave Farley's four-layer model) and executable specifications in the project's language.",
-  "author": { "name": "Pavlo Ishchenko" },
-  "keywords": ["atdd", "acceptance-testing", "dsl", "bdd", "specification-by-example", "tdd"]
+  "version": "0.2.0",
+  "description": "Acceptance test-driven development end to end: orchestrate the workflow, set up a quality gate (tests, linters, SonarQube...), analyze requirements into concrete examples, build a four-layer acceptance-test DSL, and implement scenarios outside-in. Every scenario is its own task, and closing a task runs all checks plus an independent reviewer.",
+  "author": {
+    "name": "Pavlo Ishchenko"
+  },
+  "keywords": [
+    "atdd",
+    "acceptance-testing",
+    "dsl",
+    "bdd",
+    "specification-by-example",
+    "tdd"
+  ]
 }

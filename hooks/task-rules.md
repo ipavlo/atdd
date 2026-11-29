@@ -1,6 +1,6 @@
 # ATDD plugin: track all work as tasks
 
-Handle all work through Claude Code's task management. Use the task tools when they're available (TaskCreate / TaskUpdate / TaskList), or TodoWrite where that's the task tool. Each scenario, or each group of scenarios, is always its own task. This applies to every step of the ATDD workflow (`atdd:analyze-requirements`, `atdd:create-dsl`, `atdd:implement-scenario`) and to any other work in this session.
+Handle all work through Claude Code's task management. Use the task tools when they're available (TaskCreate / TaskUpdate / TaskList), or TodoWrite where that's the task tool. Each scenario, or each group of scenarios, is always its own task. This applies to every step of the ATDD workflow (`atdd:orchestrate`, `atdd:setup`, `atdd:analyze-requirements`, `atdd:create-dsl`, `atdd:implement-scenario`) and to any other work in this session.
 
 **Why:** a scenario is the unit of progress in ATDD. With one task per scenario, the task list shows what's done, what's red and what's next. The user can then follow, reorder or stop the work at scenario granularity, and nothing gets half-finished silently inside a larger task.
 

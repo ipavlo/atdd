@@ -27,6 +27,7 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 
 | Step | Skill | Produces |
 |---|---|---|
+| all | `atdd:orchestrate` | Runs the whole workflow and resumes from the project's state. Existing project: setup if the gate is missing, then analysis, DSL and the scenario loop. Greenfield: analysis first, then the language and stack decision, a minimal scaffold, setup, DSL and the scenario loop. It stops for the user only at the analysis checkpoint, the stack choice, or when blocked |
 | 0 | `atdd:setup` | Analyzes the project (CI config, linters, formatters, type checkers, test suites, SonarQube, security scanners) and writes `.atdd/checks`: the read-only, non-interactive commands the task-close gate runs. It proves each one, adds the acceptance work-in-progress skip, and suggests missing tools without installing them |
 | 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
 | 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
@@ -66,6 +67,7 @@ More steps will be added later.
 agents/                reviewer.md (task-close reviewer)
 hooks/                 hooks.json, task-rules.md (session-start rule), task-completed.sh (gate)
 skills/
+  orchestrate/           SKILL.md
   setup/                 SKILL.md, references/checks-catalog.md
   analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
   create-dsl/            SKILL.md, references/<language>.md, evals/
