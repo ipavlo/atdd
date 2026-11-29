@@ -1,6 +1,6 @@
 ---
 name: create-dsl
-description: Step 2 of acceptance test-driven development (ATDD). From a requirements analysis (the output of `analyze-requirements`, or any acceptance criteria or Given/When/Then examples), it builds an acceptance-test DSL in the project's own language, with domain-level calls such as `shop.login("alice")`, `catalog.search("dune")` and `cart.confirmTotal(12.50)`. It follows Dave Farley's four-layer model (test cases → DSL → protocol drivers → system under test) and writes the executable acceptance tests in that DSL, so each test is a few readable lines. Use it whenever the user wants acceptance tests, an acceptance-test or testing DSL, executable specifications, a driver layer for end-to-end tests, or to turn acceptance criteria or user-story examples into code, in any language (TypeScript, Python, Java, Kotlin, C#, Go and others).
+description: Step 2 of acceptance test-driven development (ATDD). From a requirements analysis (the output of `analyze-requirements`, or any acceptance criteria or Given/When/Then examples), it builds an acceptance-test DSL in the project's own language, with domain-level calls such as `shop.login("alice")`, `catalog.search("dune")` and `cart.confirmTotal(12.50)`. It follows Dave Farley's four-layer model (test cases → DSL → protocol drivers → system under test) and writes the executable acceptance tests in that DSL, so each test is a few readable lines. Use it whenever the user wants acceptance tests, an acceptance-test or testing DSL, executable specifications, a driver layer for end-to-end tests, or to turn acceptance criteria or user-story examples into code, in any language (TypeScript, Python, Java, Kotlin, C#, Go, Common Lisp and others).
 ---
 
 # Create the acceptance-test DSL (ATDD step 2)
@@ -56,6 +56,7 @@ If there is no analysis but the user gave acceptance criteria, work from those. 
 | `build.gradle.kts`, `*.kt` | Kotlin | `references/kotlin.md` |
 | `*.csproj`, `*.sln` | C# | `references/csharp.md` |
 | `go.mod` | Go | `references/go.md` |
+| `*.asd`, `qlfile` | Common Lisp | `references/common-lisp.md` |
 
 Read **only** the matching reference file. It has the idiomatic layout, test runner, fixture pattern and a complete small example. Use the test framework the project already has. If there isn't one, use the reference's default and add it the way the project manages dependencies. If the project has no code yet and the user didn't name a language, ask. For a language not listed, apply the principles here using that language's idioms.
 

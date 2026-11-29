@@ -30,7 +30,7 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 | 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
 | 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
 
-Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C# and Go.
+Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
 
 More steps (implementing protocol drivers per channel, stubbing external systems, driving the implementation to green) will be added later.
 
