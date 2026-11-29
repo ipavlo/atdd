@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-Examples carry traceable IDs in the form R<n>.E<n>
+Each individual example (the unit that will become one test) carries its own traceable ID in the form R<n>.E<n>
