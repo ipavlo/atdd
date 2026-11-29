@@ -83,6 +83,7 @@ Put lower-level tests where the project keeps them, with its existing unit-test 
 
 ### 5. Verify
 
+- Remove the scenario's ID from `acceptance/wip.txt` once its test passes, together with any other scenario that went green as a side effect. Leave the rest listed.
 - The chosen acceptance test passes with the real driver.
 - The whole acceptance suite, **run with the project's normal acceptance command** (not only with a hand-set env var): earlier green tests still pass, and each remaining red test fails for an understandable reason as above. Some scenarios may pass as a side effect because they need nothing more. That's fine: report them.
 - All unit and integration tests pass, and the build, type-check and linters are clean where the project has them.
@@ -98,5 +99,7 @@ Tell the user, briefly:
 - the suite status: acceptance (green, and red grouped by reason: not implemented vs. behavior missing), unit and integration,
 - decisions and assumptions worth a look, and any requirement issue you hit,
 - the suggested next scenario.
+
+Completing the task triggers the plugin's gate. Every check in `.atdd/checks` must pass, including the acceptance suite in WIP-skip mode, where everything not listed must be green. Then the `atdd:reviewer` agent must approve the exact code state. When the gate asks for a review, spawn the reviewer with the task, its scenario IDs and the review key. Act on its findings, and don't touch files between its approval and completing the task.
 
 Don't commit unless the user asks or the project's workflow clearly expects it. When committing, one commit per scenario (`R2.E1: queue second reservation behind first`) keeps history aligned with the specification.

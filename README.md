@@ -27,9 +27,20 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 
 | Step | Skill | Produces |
 |---|---|---|
+| 0 | `atdd:setup` | Analyzes the project (CI config, linters, formatters, type checkers, test suites, SonarQube, security scanners) and writes `.atdd/checks`: the read-only, non-interactive commands the task-close gate runs. It proves each one, adds the acceptance work-in-progress skip, and suggests missing tools without installing them |
 | 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
 | 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
 | 3 | `atdd:implement-scenario` | One scenario taken from red to green, outside-in: the real protocol-driver operations it needs (in-process, API or UI), the production code, and unit and integration tests at lower levels where the rules have more cases than the example. Other scenarios stay red for the right reason |
+
+## Task-close gate and reviewer
+
+A `TaskCompleted` hook (`hooks/task-completed.sh`) runs in every project that has an `.atdd/` directory:
+
+1. Every check in `.atdd/checks` (`name | command` per line) must pass. Failures block the completion and show the last 40 lines of output (full logs in `.atdd/logs/`). Acceptance tests run with `ACCEPTANCE_SKIP_WIP=1`, which skips scenarios listed in `acceptance/wip.txt`, so the gate can require green before every scenario is done.
+2. Checks must not change the working tree: artifacts must be gitignored, and formatters must run in check mode.
+3. The `atdd:reviewer` agent (`agents/reviewer.md`) must have approved the exact code state. Its verdict is stored in `.atdd/reviews/<tree hash>`, so any later change makes the approval stale.
+
+The gate needs `git` and `bash`. On Windows that means Git for Windows, whose Git Bash Claude Code uses as its hook shell. A known limit: the main agent could write a review record itself. The rules forbid it, but the hook can't prove who wrote the file.
 
 ## Session-start hook: task tracking
 
@@ -52,8 +63,10 @@ More steps will be added later.
 
 ```
 .claude-plugin/        plugin.json, marketplace.json
-hooks/                 hooks.json, task-rules.md (session-start rule)
+agents/                reviewer.md (task-close reviewer)
+hooks/                 hooks.json, task-rules.md (session-start rule), task-completed.sh (gate)
 skills/
+  setup/                 SKILL.md, references/checks-catalog.md
   analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
   create-dsl/            SKILL.md, references/<language>.md, evals/
   implement-scenario/    SKILL.md, references/drivers.md, evals/
