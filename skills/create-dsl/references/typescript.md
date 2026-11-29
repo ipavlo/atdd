@@ -75,7 +75,7 @@ export interface ShopDriver {
 
 ```ts
 // acceptance/drivers/pending-driver.ts
-import type { ShopDriver } from './driver';
+import type { LoginResult, ShopDriver } from './driver';
 
 export class NotImplemented extends Error {
   constructor(operation: string) {
@@ -84,11 +84,12 @@ export class NotImplemented extends Error {
   }
 }
 
+/** Real drivers extend this and override only what they implement so far. */
 export class PendingDriver implements ShopDriver {
-  async registerUser(): Promise<void> { throw new NotImplemented('registerUser'); }
-  async login(): Promise<never> { throw new NotImplemented('login'); }
-  async addProduct(): Promise<void> { throw new NotImplemented('addProduct'); }
-  async search(): Promise<never> { throw new NotImplemented('search'); }
+  async registerUser(_username: string, _password: string): Promise<void> { throw new NotImplemented('registerUser'); }
+  async login(_username: string, _password: string): Promise<LoginResult> { throw new NotImplemented('login'); }
+  async addProduct(_title: string, _priceCents: number): Promise<void> { throw new NotImplemented('addProduct'); }
+  async search(_query: string): Promise<string[]> { throw new NotImplemented('search'); }
 }
 ```
 

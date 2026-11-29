@@ -22,7 +22,7 @@ One scenario at a time keeps each step small, keeps the codebase always shippabl
 - **The specification is fixed.** Don't edit the acceptance test, and don't weaken a DSL check to make it pass. If the scenario looks wrong or contradicts another one, stop and tell the user. That's a requirements conversation, not a coding decision. Adding DSL calls or defaults that keep the language channel-neutral is fine.
 - **Red for the right reason first.** Before writing code, run the chosen test and see it fail the way you expect. A test that's already green, or that fails for an unrelated reason, means your mental model is off.
 - **Production code is driven by a failing test.** Every piece of behavior you add exists because a test, acceptance or lower level, needed it. That's how the suite stays a complete description of the system.
-- **Nothing else breaks.** Previously green acceptance tests stay green. Scenarios not yet implemented keep failing *only* with not-implemented errors from the driver.
+- **Nothing else breaks.** Previously green acceptance tests stay green. Scenarios not yet implemented stay red **for an understandable reason**. That's either the driver's not-implemented error, or, when they share operations with this scenario, their own domain check failing ("expected the expense to be rejected, but it was accepted"). Don't add logic to the driver or stub behavior to keep them "pending". A test failing on its own Then is an honest red. A raw crash from the system (`KeyError`, a stack trace from deep inside) is a weak reason, so prefer the domain-level failure if the code naturally gives one. Never implement the other scenario just to make its failure prettier.
 
 ## Workflow
 
@@ -49,7 +49,7 @@ The acceptance test reaches the system only through a driver. You need a **real 
 - If one exists, extend it with just the operations this scenario calls.
 - If none exists, create one. Default to the **cheapest channel that still exercises real behavior**: usually an in-process driver calling the application's service or API layer directly, or the HTTP API if the system is already a service. A UI driver is slower and more brittle, so add it when the user wants UI-level coverage. See `references/drivers.md` for patterns.
 - Operations the scenario doesn't need stay not-implemented in the real driver, with the same error as the pending driver. That way unimplemented scenarios fail for the right reason under every driver.
-- Register the driver in the factory (`ACCEPTANCE_DRIVER=inprocess`, `=api`, ...), and make the acceptance-test command select it. `pending` stays available.
+- Register the driver in the factory (`ACCEPTANCE_DRIVER=inprocess`, `=api`, ...), and make it what the normal acceptance command runs: the factory default or the script's env. Otherwise the green test only exists for whoever knows the magic variable. `pending` stays available.
 - Test-environment needs (a controllable clock, fake notifications, stubs for external services) are seams the production code must offer: an injectable clock, a port for the notifier. Build the seam in production code (driven by the tests). The driver wires the fake into it, in process, or through a test-only configuration of a deployed system.
 
 The driver translates and does nothing more. It maps DSL-level operations onto the system's interface and returns plain results. Business logic in a driver is logic the system doesn't have.
@@ -82,7 +82,7 @@ Put lower-level tests where the project keeps them, with its existing unit-test 
 ### 5. Verify
 
 - The chosen acceptance test passes with the real driver.
-- The whole acceptance suite: earlier green tests still pass, and the rest still fail only with not-implemented errors.
+- The whole acceptance suite, **run with the project's normal acceptance command** (not only with a hand-set env var): earlier green tests still pass, and each remaining red test fails for an understandable reason as above. Some scenarios may pass as a side effect because they need nothing more. That's fine: report them.
 - All unit and integration tests pass, and the build, type-check and linters are clean where the project has them.
 - Quick review of the diff: no code without a test that needed it, no test-only branches in production code (seams are fine, `if (testMode)` is not), and no business logic in the driver.
 
@@ -93,7 +93,7 @@ Tell the user, briefly:
 - production code added or changed, by layer or module,
 - the driver operations implemented, and which channel,
 - the tests added below the acceptance level, and what each one specifies,
-- the suite status: acceptance (green / pending counts), unit and integration,
+- the suite status: acceptance (green, and red grouped by reason: not implemented vs. behavior missing), unit and integration,
 - decisions and assumptions worth a look, and any requirement issue you hit,
 - the suggested next scenario.
 
