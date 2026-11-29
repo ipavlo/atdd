@@ -48,7 +48,7 @@ The acceptance test reaches the system only through a driver. You need a **real 
 
 - If one exists, extend it with just the operations this scenario calls.
 - If none exists, create one. Default to the **cheapest channel that still exercises real behavior**: usually an in-process driver calling the application's service or API layer directly, or the HTTP API if the system is already a service. A UI driver is slower and more brittle, so add it when the user wants UI-level coverage. See `references/drivers.md` for patterns.
-- Operations the scenario doesn't need stay not-implemented in the real driver, with the same error as the pending driver. That way unimplemented scenarios fail for the right reason under every driver.
+- Operations the scenario doesn't need stay not-implemented in the real driver, with the same error as the pending driver. Subclass the pending driver. If it blocks that (`final`/`sealed`, non-virtual methods, signatures narrower than the interface), fix that minimally. It's test infrastructure, not specification. That way unimplemented scenarios fail for the right reason under every driver.
 - Register the driver in the factory (`ACCEPTANCE_DRIVER=inprocess`, `=api`, ...), and make it what the normal acceptance command runs: the factory default or the script's env. Otherwise the green test only exists for whoever knows the magic variable. `pending` stays available.
 - Test-environment needs (a controllable clock, fake notifications, stubs for external services) are seams the production code must offer: an injectable clock, a port for the notifier. Build the seam in production code (driven by the tests). The driver wires the fake into it, in process, or through a test-only configuration of a deployed system.
 
