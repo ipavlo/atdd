@@ -1,6 +1,6 @@
 ---
-name: create-dsl
-description: Step 2 of acceptance test-driven development (ATDD). From a requirements analysis (the output of `analyze-requirements`, or any acceptance criteria or Given/When/Then examples), it builds an acceptance-test DSL in the project's own language, with domain-level calls such as `shop.login("alice")`, `catalog.search("dune")` and `cart.confirmTotal(12.50)`. It follows Dave Farley's four-layer model (test cases → DSL → protocol drivers → system under test) and writes the executable acceptance tests in that DSL, so each test is a few readable lines. Use it whenever the user wants acceptance tests, an acceptance-test or testing DSL, executable specifications, a driver layer for end-to-end tests, or to turn acceptance criteria or user-story examples into code, in any language (TypeScript, Python, Java, Kotlin, C#, Go, Common Lisp and others).
+name: atdd-create-dsl
+description: Step 2 of acceptance test-driven development (ATDD). From a requirements analysis (the output of `atdd-analyze-requirements`, or any acceptance criteria or Given/When/Then examples), it builds an acceptance-test DSL in the project's own language, with domain-level calls such as `shop.login("alice")`, `catalog.search("dune")` and `cart.confirmTotal(12.50)`. It follows Dave Farley's four-layer model (test cases → DSL → protocol drivers → system under test) and writes the executable acceptance tests in that DSL, so each test is a few readable lines. Use it whenever the user wants acceptance tests, an acceptance-test or testing DSL, executable specifications, a driver layer for end-to-end tests, or to turn acceptance criteria or user-story examples into code, in any language (TypeScript, Python, Java, Kotlin, C#, Go, Common Lisp and others).
 ---
 
 # Create the acceptance-test DSL (ATDD step 2)
@@ -44,7 +44,7 @@ Each layer can change without touching the one above. A UI redesign changes a dr
 
 Look for the analysis the user points to, or `docs/acceptance/*.md`. Use its rules and examples (the tests), its glossary (the names), and its candidate DSL vocabulary (the starting point for the DSL surface).
 
-If there is no analysis but the user gave acceptance criteria, work from those. Pull out concrete examples and the step vocabulary yourself, and save a short analysis next to the code so the tests stay traceable. If the requirements are too vague to produce concrete examples, say so and suggest running `analyze-requirements` first. A DSL built on vague requirements locks in the vagueness.
+If there is no analysis but the user gave acceptance criteria, work from those. Pull out concrete examples and the step vocabulary yourself, and save a short analysis next to the code so the tests stay traceable. If the requirements are too vague to produce concrete examples, say so and suggest running `atdd-analyze-requirements` first. A DSL built on vague requirements locks in the vagueness.
 
 ### 2. Detect the language and test setup
 

@@ -27,8 +27,8 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 
 | Step | Skill | Produces |
 |---|---|---|
-| 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
-| 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
+| 1 | `atdd:atdd-analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
+| 2 | `atdd:atdd-create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
 
 Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
 
@@ -44,10 +44,10 @@ More steps (implementing protocol drivers per channel, stubbing external systems
 ## Layout
 
 ```
-.claude-plugin/        plugin.json, marketplace.json
+.claude-plugin/               plugin.json, marketplace.json
 skills/
-  analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
-  create-dsl/            SKILL.md, references/<language>.md, evals/
+  atdd-analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
+  atdd-create-dsl/             SKILL.md, references/<language>.md, evals/
 ```
 
 Run a skill's evals with `claude plugin eval skills/<skill> --allow-tools Write,Edit,Bash --scaffold`.

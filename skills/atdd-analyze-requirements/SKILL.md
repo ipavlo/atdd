@@ -1,11 +1,11 @@
 ---
-name: analyze-requirements
+name: atdd-analyze-requirements
 description: Step 1 of acceptance test-driven development (ATDD). Turns raw requirements (user stories, PRDs, tickets, feature descriptions, meeting notes, a chat message) into a structured acceptance analysis covering actors, ubiquitous language, business rules, concrete examples, open questions, and a candidate DSL vocabulary of domain-level actions and checks (like `login`, `search`, `confirmResults`) that the next step turns into executable acceptance tests. Use it whenever the user wants to analyze, clarify or break down requirements or a user story, write acceptance criteria, do example mapping or specification by example, prepare acceptance tests, or start a feature "ATDD-style", "outside-in" or "spec first", even if they never say "ATDD".
 ---
 
 # Analyze requirements (ATDD step 1)
 
-You are turning loose requirements into an **acceptance analysis**: a short document that a product owner can read and agree with, and that a developer (or the `create-dsl` skill, step 2) can turn almost mechanically into executable acceptance tests.
+You are turning loose requirements into an **acceptance analysis**: a short document that a product owner can read and agree with, and that a developer (or the `atdd-create-dsl` skill, step 2) can turn almost mechanically into executable acceptance tests.
 
 Three things make an analysis useful downstream, so put your effort there:
 
@@ -82,7 +82,7 @@ Tell the user, briefly:
 - where the file is,
 - how many rules and examples it has, and the DSL objects you proposed,
 - the open questions and assumptions that most need their answer,
-- that the next step is building the DSL and tests from it (the `create-dsl` skill).
+- that the next step is building the DSL and tests from it (the `atdd-create-dsl` skill).
 
 ## Template
 
