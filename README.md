@@ -47,7 +47,7 @@ More steps (implementing protocol drivers per channel, stubbing external systems
 .claude-plugin/               plugin.json, marketplace.json
 skills/
   atdd-analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
-  atdd-create-dsl/            SKILL.md, references/<language>.md, evals/
+  atdd-create-dsl/             SKILL.md, references/<language>.md, evals/
 ```
 
 Run a skill's evals with `claude plugin eval skills/<skill> --allow-tools Write,Edit,Bash --scaffold`.
