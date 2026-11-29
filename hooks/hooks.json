@@ -1,5 +1,5 @@
 {
-  "description": "ATDD plugin: inject the rule that all work is tracked as tasks, one task per scenario or scenario group",
+  "description": "ATDD plugin: inject the rule that all work is tracked as tasks, one task per scenario or scenario group. One cross-shell command on purpose: Claude Code runs it with sh (macOS/Linux), Git Bash (Windows), or PowerShell (Windows without Git Bash), where `cat` is Get-Content. Separate bash and powershell entries would both fire on Windows with Git Bash and inject the rule twice. Keep task-rules.md ASCII-only: Windows PowerShell 5.1 reads BOM-less UTF-8 as ANSI.",
   "hooks": {
     "SessionStart": [
       {

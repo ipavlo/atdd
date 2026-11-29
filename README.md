@@ -35,6 +35,8 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 
 `hooks/hooks.json` runs a `SessionStart` hook that injects `hooks/task-rules.md` into every session where the plugin is enabled. The rule: all work goes through Claude Code's task management, and every scenario, or group of scenarios, is always its own task, named by its IDs (`R2.E1 Uneven cents: implement`). Edit `hooks/task-rules.md` to change the rule.
 
+The hook is a single command that works in every shell Claude Code uses for hooks: `sh` on macOS and Linux, Git Bash on Windows, and PowerShell on Windows without Git Bash, where `cat` is an alias for `Get-Content`. Hooks have no OS filter, so separate bash and PowerShell entries would both fire on a Windows machine with Git Bash and inject the rule twice. Keep `task-rules.md` ASCII-only, because Windows PowerShell 5.1 reads UTF-8 without a BOM as ANSI.
+
 Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
 
 More steps will be added later.
