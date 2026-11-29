@@ -1,0 +1,7 @@
+{
+  "name": "atdd",
+  "version": "0.1.0",
+  "description": "Acceptance test-driven development: analyze requirements into concrete examples, then build a domain-language acceptance-test DSL (Dave Farley's four-layer model) and executable specifications in the project's language.",
+  "author": { "name": "Pavlo Ishchenko" },
+  "keywords": ["atdd", "acceptance-testing", "dsl", "bdd", "specification-by-example", "tdd"]
+}

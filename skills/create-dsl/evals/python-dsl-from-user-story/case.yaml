@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: python-dsl-from-user-story
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  First the story is turned into concrete examples (a short analysis saved in the repo, or
+  clearly stated rules and examples with assumptions about the ambiguous parts). Then a pytest
+  acceptance suite is built, separate from unit tests and layered as tests, DSL and drivers. The
+  DSL has domain calls such as shorten, follow/visit, confirmRedirectsTo, confirmClickCount and
+  rejection checks, with keyword defaults and aliasing (unique short codes and users per test).
+  A clock or time control handles expiry. A driver Protocol has a pending implementation. Tests
+  contain only DSL calls, and running them fails with the driver's not-implemented error.

@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: typescript-dsl-from-analysis
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A TypeScript acceptance-test suite under its own directory, layered as test cases, DSL and
+  protocol drivers. The DSL exposes domain calls from the analysis (createGroup, addExpense,
+  confirmBalance, ...), has optional parameters with defaults and per-test aliasing, and
+  contains the checks. A driver interface with a pending/not-implemented implementation is
+  selected through a factory. There is one test per example (R1.E1 ... R5.E2), named by
+  example ID, whose bodies contain only DSL calls. A separate test:acceptance script exists,
+  and running it fails every test with the driver's not-implemented error.

@@ -1,0 +1,11 @@
+{
+  "name": "lish",
+  "owner": { "name": "Pavlo Ishchenko" },
+  "plugins": [
+    {
+      "name": "atdd",
+      "source": "./",
+      "description": "Acceptance test-driven development skills: requirements analysis and acceptance-test DSL generation."
+    }
+  ]
+}
