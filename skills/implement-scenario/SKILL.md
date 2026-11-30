@@ -17,7 +17,6 @@ inner loop  │   ┌─ unit / integration test ─ red → green → refactor 
 
 One scenario at a time keeps each step small, keeps the codebase always shippable, and makes the acceptance test the definition of done. Don't implement scenarios nobody picked, even if the code is "right there". Leave them red, and the next run of this skill picks them up.
 
-**Task tracking:** every scenario is its own task. If no task list exists yet, create a pending task for each scenario that isn't green, then keep exactly one in progress. Mark it completed only when the acceptance test passes with the normal command. The full rule is in the plugin's `hooks/task-rules.md`.
 
 ## Ground rules
 
@@ -100,6 +99,6 @@ Tell the user, briefly:
 - decisions and assumptions worth a look, and any requirement issue you hit,
 - the suggested next scenario.
 
-Completing the task triggers the plugin's gate. Every check in `.atdd/checks` must pass, including the acceptance suite in WIP-skip mode, where everything not listed must be green. Then the `atdd:reviewer` agent must approve the exact code state. When the gate asks for a review, spawn the reviewer with the task, its scenario IDs and the review key. Act on its findings, and don't touch files between its approval and completing the task.
+The scenario is done only when the plugin's gate passes: `bash <plugin>/scripts/gate.sh "<scenario IDs and title>"` from the project root, where `<plugin>` is two levels above this skill's base directory. Every check in `.atdd/checks` must pass, including the acceptance suite in WIP-skip mode, where everything not listed must be green. Then the `atdd:reviewer` agent must approve the exact code state. When the gate asks for a review, spawn the reviewer with the scenario IDs and title and the review key. Act on its findings, don't touch files between its approval and the next gate run, and run the gate again until it exits 0. (When `atdd:orchestrate` delegated the scenario to you, it runs the gate; stop at a green, verified scenario and report.)
 
 Don't commit unless the user asks or the project's workflow clearly expects it. When committing, one commit per scenario (`R2.E1: queue second reservation behind first`) keeps history aligned with the specification.

@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# ATDD task-close gate (TaskCompleted hook).
+# ATDD scenario gate.
 #
-# Blocks a task from being marked completed (exit 2, reason on stderr) until:
+# Usage: bash scripts/gate.sh "<scenario IDs and title>"   (run from the project root)
+#
+# A scenario (or step) counts as done only when this exits 0. It exits 2, with the reason
+# on stderr, until:
 #   1. every check listed in .atdd/checks passes, and
 #   2. the atdd:reviewer agent has approved the current state of the working tree.
 #
 # Projects without an .atdd/ directory are not ATDD projects: the gate does nothing.
-# Requires git and bash (on Windows: Git for Windows, whose Git Bash Claude Code uses for hooks).
+# Requires git and bash (on Windows: Git for Windows / Git Bash).
 
 set -u
 
@@ -14,9 +17,7 @@ project="${CLAUDE_PROJECT_DIR:-$PWD}"
 cd "$project" || exit 0
 [ -d .atdd ] || exit 0
 
-input="$(cat 2>/dev/null || true)"
-subject="$(printf '%s' "$input" | sed -n 's/.*"task_subject"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-subject="${subject:-this task}"
+subject="${1:-this scenario}"
 
 block() {
   printf '%s\n' "$@" >&2
@@ -25,7 +26,7 @@ block() {
 
 if [ ! -f .atdd/checks ]; then
   block "ATDD gate: '$subject' can't be completed yet: this project has no .atdd/checks." \
-        "Run the atdd:setup skill to decide which automated checks this project needs, then complete the task again."
+        "Run the atdd:setup skill to decide which automated checks this project needs, then run the gate again."
 fi
 
 # --- Hash of the working tree (tracked + untracked, honoring .gitignore), taken before checks run,
@@ -89,7 +90,7 @@ if [ "${#failed[@]}" -gt 0 ]; then
         "${summary[@]}" \
         "$details" \
         "" \
-        "Fix the failures (don't weaken or remove checks), then mark the task completed again."
+        "Fix the failures (don't weaken or remove checks), then run the gate again."
 fi
 rm -f .atdd/logs/_failures.txt
 
@@ -102,7 +103,7 @@ if $is_git; then
           "$changed" \
           "" \
           "These are build/test artifacts (caches, reports, coverage) or files a check rewrote (e.g. a formatter not in check mode)." \
-          "Add artifacts to .gitignore, and make checks read-only (e.g. 'prettier --check', 'ruff format --check'). Then complete the task again."
+          "Add artifacts to .gitignore, and make checks read-only (e.g. 'prettier --check', 'ruff format --check'). Then run the gate again."
   fi
 fi
 tree_hash="$tree_hash_before"
@@ -110,7 +111,7 @@ tree_hash="$tree_hash_before"
 # --- 2. Independent review of exactly this tree state.
 if [ -z "$tree_hash" ]; then
   block "ATDD gate: checks passed, but the review step needs a git repository to identify the reviewed state." \
-        "Initialise git (git init), then complete the task again."
+        "Initialise git (git init), then run the gate again."
 fi
 
 record=".atdd/reviews/$tree_hash"
@@ -122,13 +123,13 @@ if [ -f "$record" ]; then
   block "ATDD gate: checks passed, but the reviewer requested changes for this exact state of the code:" \
         "$(cat "$record")" \
         "" \
-        "Address the findings, then complete the task again. The code will have changed, so a fresh review will be requested."
+        "Address the findings, then run the gate again. The code will have changed, so a fresh review will be requested."
 fi
 
 block "ATDD gate: all checks passed:" \
       "${summary[@]}" \
       "" \
       "Before '$subject' can be completed, it needs an independent review of the current code state." \
-      "Spawn the atdd:reviewer agent with: the task subject and description, the scenario IDs it covers, and this review key: $tree_hash" \
-      "The reviewer writes its verdict to $record. Don't write or edit that file yourself, and don't change any files between the review and completing the task." \
-      "If the reviewer approves, mark the task completed again. If it requests changes, fix them first."
+      "Spawn the atdd:reviewer agent with: '$subject', the scenario IDs it covers, and this review key: $tree_hash" \
+      "The reviewer writes its verdict to $record. Don't write or edit that file yourself, and don't change any files between the review and running the gate again." \
+      "If the reviewer approves, run the gate again. If it requests changes, fix them first."

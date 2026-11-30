@@ -38,7 +38,6 @@ Each layer can change without touching the one above. A UI redesign changes a dr
 
 **This step builds layers 1 and 2, plus the driver interface for layer 3** with a placeholder implementation. Real drivers come in step 3 (`implement-scenario`), one scenario at a time. So when you're done, the tests compile and run, and fail with a clear "not implemented" error from the driver. That is the correct red state for ATDD: the specification exists and the system doesn't satisfy it yet.
 
-**Task tracking:** track this work as tasks: driver interface, DSL surface, one task per capability's acceptance tests (listing scenario IDs), and the red-state run. The full rule is in the plugin's `hooks/task-rules.md`.
 
 ## Workflow
 
@@ -105,7 +104,7 @@ Implement this once, as a small alias registry created per test (in the fixture)
 
 ### 7. Wire it up and run it
 
-- **Work-in-progress list:** add every new test's scenario ID to `acceptance/wip.txt`, one per line. Also add the fixture-level skip that applies **only** when `ACCEPTANCE_SKIP_WIP=1`. The plugin's task-close gate runs the acceptance suite in that mode, so it can require green while scenarios are still unimplemented. Normal runs still show every red test. The matching rule and a snippet per test framework are in the `setup` skill's `references/checks-catalog.md`.
+- **Work-in-progress list:** add every new test's scenario ID to `acceptance/wip.txt`, one per line. Also add the fixture-level skip that applies **only** when `ACCEPTANCE_SKIP_WIP=1`. The plugin's scenario gate runs the acceptance suite in that mode, so it can require green while scenarios are still unimplemented. Normal runs still show every red test. The matching rule and a snippet per test framework are in the `setup` skill's `references/checks-catalog.md`.
 
 - Keep acceptance tests apart from unit tests (their own directory, plus their own command or tag such as `npm run test:acceptance`, a `pytest` marker, or a Gradle task). They will run against a deployed system later and must not slow down the unit-test loop.
 - Run them. Expect **every test to fail with the PendingDriver's not-implemented error**. Failures caused by compile errors, imports, missing fixtures, or typos are bugs in what you wrote, so fix them. If the runner can't be executed in this environment, at least type-check or compile, and say what you couldn't run.

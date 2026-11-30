@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Runs the whole ATDD workflow end to end, and resumes it where it stopped. It inspects the project, runs `setup` if the quality gate isn't configured, and for a greenfield project analyzes the requirements first, then decides the language, stack and checks and scaffolds the project. After that it writes the acceptance DSL and tests and implements the scenarios one by one, each as its own task through the task-close gate and reviewer. Use it whenever the user wants to build a feature, product or project "ATDD-style", from requirements to working code, says "start ATDD here", "continue", "what's next" or "drive this to done" in a project using this plugin, or gives requirements for a new system without saying which step to run.
+description: Runs the whole ATDD workflow end to end, and resumes it where it stopped. It inspects the project, runs `setup` if the quality gate isn't configured, and for a greenfield project analyzes the requirements first, then decides the language, stack and checks and scaffolds the project. After that it writes the acceptance DSL and tests and implements the scenarios one by one, each closed through the scenario gate (all checks plus an independent reviewer), with a per-scenario progress report. Use it whenever the user wants to build a feature, product or project "ATDD-style", from requirements to working code, says "start ATDD here", "continue", "what's next" or "drive this to done" in a project using this plugin, or gives requirements for a new system without saying which step to run.
 ---
 
 # Orchestrate ATDD
@@ -14,7 +14,7 @@ You're the conductor. The specialist skills do the work:
 | 2 | `atdd:create-dsl` | DSL, pending driver, red acceptance tests, `acceptance/wip.txt` |
 | 3 | `atdd:implement-scenario` | one scenario green, outside-in |
 
-Your job is to work out **where the project is**, run the right next step, keep the task list truthful, and stop at the points where the user's judgement matters. Every run starts from the project state on disk, never from memory, so the user can stop at any time and say "continue" later.
+Your job is to work out **where the project is**, run the right next step, keep the progress report truthful, and stop at the points where the user's judgement matters. Every run starts from the project state on disk, never from memory, so the user can stop at any time and say "continue" later.
 
 ## 1. Read the state
 
@@ -26,20 +26,22 @@ Check, in this order:
 | Gate configured? | `.atdd/checks` exists, and its commands still match the toolchain |
 | Requirements analyzed? | `docs/acceptance/*.md` covering what the user asked for |
 | Specs written? | `acceptance/` tests for those analyses, with IDs that match the examples |
-| Progress? | `acceptance/wip.txt` (scenarios still open), and the existing task list |
+| Progress? | `acceptance/wip.txt` (scenarios still open); `bash <plugin>/scripts/progress.sh` lists every example as done or open |
 | New input? | requirements, changes or answers to open questions in the user's message |
 
 Summarize the state for the user in two or three lines ("Existing TypeScript project, gate configured, expense analysis with 8 scenarios, 3 green, 5 in WIP"), then plan.
 
-## 2. Plan as tasks
+## 2. Plan
 
-Follow the plugin's task rules (`hooks/task-rules.md`). Before doing any work, create the tasks for the phases ahead. Use one task per phase step, and one task per scenario as soon as the scenarios are known. Keep exactly one in progress. Closing a task runs the gate, which checks, reviews and then completes. That's intended, so don't try to get around it.
+The scenario is the unit of progress. `acceptance/wip.txt` is the backlog: every scenario still in it is open, and every example in the analysis that isn't is done, because the gate keeps everything outside WIP green. `<plugin>/scripts/progress.sh` (where `<plugin>` is two levels above this skill's base directory) prints that per capability; show it when you summarize the state and in the final report.
+
+A scenario is done only when the **gate** passes: `bash <plugin>/scripts/gate.sh "<scenario IDs and title>"` from the project root, where `<plugin>` is two levels above this skill's base directory. It runs every check in `.atdd/checks`, then requires the `atdd:reviewer` agent's approval of the exact code state. That's intended, so don't try to get around it. If the session has task tools, you may mirror the backlog as tasks (one per scenario), but nothing depends on them.
 
 ## 3. Choose the path
 
 ### Existing project (it has code or a manifest)
 
-1. **Gate not configured:** run `atdd:setup` first. Tasks can't be closed meaningfully without checks, and the gate blocks completion in a project that has `.atdd/` but no checks.
+1. **Gate not configured:** run `atdd:setup` first. Scenarios can't be closed meaningfully without checks, and the gate refuses a project that has `.atdd/` but no checks.
 2. **New or changed requirements without an analysis:** `atdd:analyze-requirements`, then the analysis checkpoint (below).
 3. **Analysis without acceptance tests:** `atdd:create-dsl`. It adds new scenario IDs to `acceptance/wip.txt`.
 4. **Scenarios still in WIP:** the implementation loop (section 4).
@@ -77,7 +79,7 @@ The language and checks follow from what the system has to do, so the order chan
 4. **Configure the gate** with `atdd:setup`. It now finds the scaffolded tools and writes `.atdd/checks`. Every check must pass on the scaffold.
 5. Continue with `atdd:create-dsl` and the implementation loop.
 
-The analysis tasks close before `.atdd/` exists, so the gate doesn't run on them. From the moment setup creates `.atdd/`, every task close is gated.
+The analysis happens before `.atdd/` exists, so it isn't gated. From the moment setup creates `.atdd/`, every scenario closes through the gate.
 
 ## Checkpoints with the user
 
@@ -93,16 +95,16 @@ Everything else (writing tests, implementing, fixing gate failures, acting on re
 
 Repeat until `acceptance/wip.txt` is empty or the user stops you:
 
-1. Pick the next scenario using `implement-scenario`'s ordering (walking skeleton first, then capabilities that are already partly green, happy paths before boundaries and rejections, scenarios that rest on open questions last). Mark its task in progress.
-2. Run `atdd:implement-scenario` for it. For a long backlog, delegate each scenario to a fresh subagent running that skill, which keeps your own context small. You keep owning the task list, and you do the completion.
-3. Mark the task completed. The gate runs all checks. If they pass, it asks for a review: spawn `atdd:reviewer` with the task, its scenario IDs and the review key the gate gave you. Act on CHANGES_REQUESTED (that changes the code, so the next completion asks for a fresh review), and complete again.
-4. Give a one-line progress update: the scenario green, how many remain, and what's next.
+1. Pick the next scenario using `implement-scenario`'s ordering (walking skeleton first, then capabilities that are already partly green, happy paths before boundaries and rejections, scenarios that rest on open questions last). Say which one, in one line.
+2. Run `atdd:implement-scenario` for it. For a long backlog, delegate each scenario to a fresh subagent running that skill, which keeps your own context small. You run the gate yourself.
+3. Run the gate for it. It runs all checks. If they pass, it asks for a review: spawn `atdd:reviewer` with the scenario IDs and title and the review key the gate gave you. Act on CHANGES_REQUESTED (that changes the code, so the next run asks for a fresh review), and run the gate again until it exits 0.
+4. Give a short progress update: the scenario green, the `Done: N of M` line from `progress.sh`, and what's next. Show the full `progress.sh` listing every few scenarios, or whenever the user asks what's done.
 
-Commit only if the user asked for commits or the project clearly works that way. When committing, make one commit per scenario, after its task completed through the gate.
+Commit only if the user asked for commits or the project clearly works that way. When committing, make one commit per scenario, after it passed the gate.
 
 ## 5. Final report
 
-- What was built: capabilities and scenarios green, and the channels with real drivers.
+- What was built: the `progress.sh` listing (capabilities and scenarios done or open), and the channels with real drivers.
 - The gate: checks configured and their latest status.
 - Open items: scenarios still in WIP and why, unanswered questions, assumptions that were used, and checks suggested but not added.
 - The suggested next step.

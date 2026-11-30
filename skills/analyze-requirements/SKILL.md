@@ -13,7 +13,6 @@ Three things make an analysis useful downstream, so put your effort there:
 2. **One consistent domain language.** The words chosen here become method names in the DSL and live in the test suite for years. Pick one term per concept and stick to it.
 3. **What, not how.** Requirements describe what the system does for someone, not which button they click. If a step would change when the UI is redesigned or the API is swapped for a CLI, it is describing *how*, and it does not belong here.
 
-**Task tracking:** track this work as tasks, one per capability plus one for the open questions and one for the DSL vocabulary. The full rule is in the plugin's `hooks/task-rules.md`, which a session-start hook injects into every session.
 
 ## Workflow
 
