@@ -1,7 +1,7 @@
 {
   "name": "atdd",
-  "version": "0.3.0",
-  "description": "Acceptance test-driven development end to end: orchestrate the workflow, set up a quality gate (tests, linters, SonarQube...), analyze requirements into concrete examples, build a four-layer acceptance-test DSL, and implement scenarios outside-in. A scenario is done only when the gate passes: all checks plus an independent reviewer. scripts/progress.sh shows which scenarios are done.",
+  "version": "0.4.0",
+  "description": "Acceptance test-driven development end to end: orchestrate the workflow, set up a quality gate (tests, linters, SonarQube...), analyze requirements into concrete examples, build a four-layer acceptance-test DSL, and implement scenarios outside-in. A scenario is done only when the gate passes: all checks plus an independent reviewer. scripts/progress.sh shows which scenarios are done. An \"ATDD progress\" pane (/atdd-progress) shows it live beside the chat.",
   "author": {
     "name": "Pavlo Ishchenko"
   },
@@ -12,5 +12,6 @@
     "bdd",
     "specification-by-example",
     "tdd"
-  ]
+  ],
+  "types": "./types/index.d.ts"
 }

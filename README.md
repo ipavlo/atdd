@@ -43,11 +43,13 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 
 The gate exits 0 when the scenario is done and 2 otherwise, with what to do next on stderr. It needs `git` and `bash` (Git Bash on Windows). A known limit: the main agent could write a review record itself. The rules forbid it, but the script can't prove who wrote the file.
 
-The plugin needs no hooks and no task tools. If your session has Claude Code's task tools, the orchestrator may mirror the backlog as tasks, but nothing depends on them.
+The gate needs no hooks and no task tools. If your session has Claude Code's task tools, the orchestrator may mirror the backlog as tasks, but nothing depends on them.
 
 ## Progress
 
 `scripts/progress.sh` lists every example in `docs/acceptance/*.md` by capability, marked `[x]` done (not in `acceptance/wip.txt`, so kept green by the gate) or `[ ]` open, with a `Done: N of M` total. The orchestrator shows it when it summarizes the state, after scenarios, and in its final report.
+
+In a project with `.atdd/`, the plugin's hooks module (`hooks/register.tsx`, a Claude Code mod) opens an **ATDD progress** pane beside the chat: `Done N of M`, each capability with its scenarios done or open, and `h` to hide the done ones. It runs `progress.sh` again whenever `acceptance/wip.txt` or `docs/acceptance/*.md` change. `/atdd-progress` reopens it. Test it with `claude plugin test .`.
 
 Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
 
@@ -66,6 +68,8 @@ More steps will be added later.
 .claude-plugin/        plugin.json, marketplace.json
 agents/                reviewer.md (scenario-gate reviewer)
 scripts/               gate.sh (scenario gate), progress.sh (done / open per scenario)
+hooks/                 register.tsx (progress pane mod), progress.ts, register.test.tsx
+types/                 index.d.ts (the pane's state contract)
 skills/
   orchestrate/           SKILL.md
   setup/                 SKILL.md, references/checks-catalog.md
