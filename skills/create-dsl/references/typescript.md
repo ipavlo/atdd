@@ -99,6 +99,7 @@ import type { ShopDriver } from './driver';
 import { PendingDriver } from './pending-driver';
 
 export function createDriver(): ShopDriver {
+  // Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
   const kind = process.env.ACCEPTANCE_DRIVER ?? 'pending';
   switch (kind) {
     case 'pending': return new PendingDriver();
@@ -111,6 +112,7 @@ export function createDriver(): ShopDriver {
 
 ```ts
 // acceptance/dsl/shop.ts
+import { AssertionError } from 'node:assert';
 import { expect } from 'vitest';
 import type { LoginResult, ShopDriver } from '../drivers/driver';
 import type { Aliases } from './aliases';
@@ -131,7 +133,7 @@ export class Shop {
   /** Strict: fails the test if login is rejected. */
   async login(user: string, opts: { password?: string } = {}) {
     const result = await this.attemptLogin(user, opts);
-    if (!result.ok) throw new Error(`expected ${user} to log in, but was rejected: ${result.reason}`);
+    if (!result.ok) throw new AssertionError({ message: `expected ${user} to log in, but was rejected: ${result.reason}` });
   }
 
   async attemptLogin(user: string, { password }: { password?: string } = {}) {

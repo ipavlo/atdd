@@ -81,6 +81,7 @@ func (Pending) AddProduct(context.Context, string, int64) error { return pending
 func (Pending) Search(context.Context, string) ([]string, error) { return nil, pending("Search") }
 
 func New() (ShopDriver, error) {
+	// Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
 	switch kind := cmp.Or(os.Getenv("ACCEPTANCE_DRIVER"), "pending"); kind {
 	case "pending":
 		return Pending{}, nil

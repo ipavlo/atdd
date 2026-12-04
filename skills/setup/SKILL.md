@@ -1,96 +1,118 @@
 ---
 name: setup
-description: Sets a project up for the ATDD plugin's scenario gate. It analyzes the project (languages, build tools, test suites, linters, formatters, type checkers, static analysis such as SonarQube, security scanners, CI configuration) and decides which automated checks must pass before any scenario is completed. It writes them to `.atdd/checks`, proves each one runs, and prepares the work-in-progress list for acceptance tests. Use it when the ATDD gate says `.atdd/checks` is missing, when starting ATDD in a repository, when the user asks which checks, linters or quality gates a project should have, or when the toolchain changed (a new language, linter or Sonar project) and the checks need updating.
+description: Sets a project up for the ATDD plugin's scenario gate. It analyzes the project (languages, build tools, test suites, linters, formatters, type checkers, static analysis such as SonarQube, security scanners, CI configuration) and decides which automated checks must pass before any scenario is completed. It writes them in stages to `.atdd/checks`, writes `.atdd/config`, proves each check runs, installs the commit guard, and prepares the work-in-progress list for acceptance tests. Use it when the ATDD gate says `.atdd/checks` is missing, when starting ATDD in a repository, when the user asks which checks, linters or quality gates a project should have, when upgrading a project from an older plugin version, or when the toolchain changed (a new language, linter or Sonar project) and the checks need updating.
 ---
 
 # Set up the ATDD quality gate
 
-The plugin's gate (`scripts/gate.sh`, run whenever a scenario is closed) runs every check in `.atdd/checks`, then requires an independent review (`atdd:reviewer`). A failing check keeps the scenario open. This skill decides **what** those checks are. Two things make that decision matter:
+Rules for the gate, stages, config, WIP and files are in `<plugin>/CONTRACT.md` (`<plugin>` is two levels above this skill's base directory). Read §4, §5 and §6. This skill decides **what** the checks are.
 
 - **Too few checks:** broken code gets marked done.
-- **Checks that are slow, flaky, interactive, or already failing on the current code:** every scenario close gets blocked, and people learn to work around the gate.
+- **Slow, flaky, interactive or already failing checks:** every scenario close is blocked and people work around the gate.
 
-So aim for the checks the project's own CI would run (or should run), made fast, deterministic and read-only.
-
+Aim for what the project's own CI runs (or should run), made fast, deterministic and read-only.
 
 ## Workflow
 
 ### 1. Inventory the project
 
-Look, don't guess. Collect evidence for each item:
+Look, don't guess:
 
-- **Languages and build tools:** manifests and lockfiles (`package.json`, `pyproject.toml`, `pom.xml`, `build.gradle(.kts)`, `*.csproj`, `go.mod`, `Cargo.toml`, `*.asd`, ...), and monorepo layout (workspaces, multiple modules).
-- **What CI already runs:** `.github/workflows/*`, `.gitlab-ci.yml`, `Jenkinsfile`, `azure-pipelines.yml`, `bitbucket-pipelines.yml`, `.circleci/`. These are the strongest signal of what the team considers required. Mirror them.
-- **Configured tools:** linter, formatter and type-checker configs (`eslint.config.*`, `.prettierrc`, `ruff.toml`/`[tool.ruff]`, `mypy.ini`, `.golangci.yml`, `detekt.yml`, `checkstyle.xml`, `.editorconfig`, ...), test configs, pre-commit hooks (`.pre-commit-config.yaml`, husky, lefthook), and `Makefile`/`justfile`/`package.json` scripts that already bundle checks.
-- **Static analysis and security:** SonarQube/SonarCloud (`sonar-project.properties`, the Sonar plugin in Gradle/Maven, `SONAR_HOST_URL`/`SONAR_TOKEN` in CI), dependency audit, SAST (Semgrep, CodeQL, gosec, Bandit), secret scanning (gitleaks), container or IaC scanning (Trivy, hadolint, tflint).
-- **Tests:** unit and integration suites and how to run each, and the ATDD acceptance suite (`acceptance/`) with its normal command.
+- **Languages and build tools:** manifests and lockfiles, monorepo layout.
+- **What CI runs:** `.github/workflows/*`, `.gitlab-ci.yml`, `Jenkinsfile`, `azure-pipelines.yml`, `.circleci/`. The strongest signal; mirror it.
+- **Configured tools:** linter, formatter and type-checker configs, test configs, pre-commit hooks (`.pre-commit-config.yaml`, husky, lefthook), `Makefile`/`justfile`/`package.json` scripts that bundle checks.
+- **Static analysis and security:** SonarQube/SonarCloud, dependency audit, SAST, secret scanning, container/IaC scanning.
+- **Tests:** unit and integration suites, the acceptance suite (`acceptance/`) and its channels (in-process, browser, API).
+- **Existing `.atdd/`:** if present, this is an upgrade (see Migration).
 
-`references/checks-catalog.md` lists the usual checks per ecosystem and their non-interactive, read-only invocations. Read the sections for the ecosystems you found.
+`references/checks-catalog.md` lists the usual checks per ecosystem. Read the sections for the ecosystems you found.
 
 ### 2. Decide the checks
 
-For every candidate, decide **include**, **suggest** or **skip**, with a reason:
+For each candidate: **include**, **suggest** or **skip**, with a reason.
 
-- **Include** checks that the project already configures, or that CI runs, and that can run locally: tests, type checks, lint, format check, configured static analysis.
-- **Suggest, don't add on your own,** tools the project doesn't have yet, even when they'd clearly help (a missing linter, no dependency audit). Adding a tool means new dependencies and config the team has to own. Propose them with the exact install and config change, and add them only if the user agrees.
-- **Skip,** with the reason stated:
-  - checks that need resources the local machine doesn't have (a Sonar server without credentials, a cloud account),
-  - deploy steps,
-  - anything mutating: publishing, auto-fixing formatters, `npm audit fix`.
+- **Include** what the project configures or CI runs, if it can run locally.
+- **Suggest, don't add,** tools the project doesn't have. Give the exact install and config change; add only if the user agrees.
+- **Skip** (say why): needs resources the machine lacks (Sonar without credentials), deploy steps, anything mutating (publish, auto-fix, `npm audit fix`).
 
-Rules for every included command:
+Every included command:
 
-- **Non-interactive and terminating:** no watch mode (`vitest run`, not `vitest`), no prompts, `CI=1` where tools need it.
-- **Read-only:** check modes only (`prettier --check`, `ruff format --check`, `gofmt -l` with a failing exit, `spotless:check`). The gate refuses a state whose checks modify the working tree.
-- **Exit code tells the truth:** non-zero on failure. Wrap tools that only print (`test -z "$(gofmt -l .)"`).
-- **Fast first:** order checks cheap-to-expensive (format → lint → types → unit → integration → acceptance → Sonar or security). Every check still runs, but the cheap failures show up at the top.
-- **Acceptance tests run in gate mode:** the gate requires a green acceptance suite. Scenarios not implemented yet are listed in the work-in-progress file and skipped in gate mode (step 4). Use the command that does that, e.g. `ACCEPTANCE_SKIP_WIP=1 npm run test:acceptance`.
+- **Non-interactive, terminating:** no watch mode, no prompts, `CI=1` where needed.
+- **Read-only:** check modes only. A check must not change tracked or unignored files.
+- **Exit code tells the truth:** wrap tools that only print (`test -z "$(gofmt -l .)"`).
+- **Acceptance in gate mode:** `ACCEPTANCE_WIP=xfail` (step 4).
+
+**Stage the checks** (CONTRACT §5). Cheapest first, a failing stage stops the run:
+
+1. `[static parallel]`: format, lint, types, secrets. Independent, so parallel.
+2. `[unit]`: unit and integration tests (parallel only if they share no database or ports).
+3. One stage per acceptance suite or channel. Suites that share a database or ports never share a parallel stage.
+4. Slowest channel last (browser/e2e), then Sonar or security scans needing the network.
+
+**Merge duplicate work.** If two checks do the same expensive step (two builds of one frontend, a type check that a build already runs, `check` plus `test`), keep one or have the second reuse the first's output. Say what you merged. If a stage or the whole run is long, set `check_timeout` in config so a hang fails instead of blocking.
 
 #### SonarQube / SonarCloud
 
-Include Sonar only if the project is already wired to a Sonar server and the credentials are available locally (`SONAR_TOKEN`, `SONAR_HOST_URL`). Make the check fail on the quality gate, not just upload: `sonar-scanner -Dsonar.qualitygate.wait=true` (Gradle: `./gradlew sonar -Dsonar.qualitygate.wait=true`, Maven: `mvn sonar:sonar -Dsonar.qualitygate.wait=true`). It's slow and needs the network, so it goes last. If credentials are missing, skip it and tell the user what to set. Don't paste tokens into `.atdd/checks`. Reference environment variables instead.
+Include only if the project is wired to a server and the credentials are available locally (`SONAR_TOKEN`, `SONAR_HOST_URL`). Make it fail on the quality gate: `sonar-scanner -Dsonar.qualitygate.wait=true` (Gradle: `./gradlew sonar -Dsonar.qualitygate.wait=true`, Maven: `mvn sonar:sonar -Dsonar.qualitygate.wait=true`). Last stage. Without credentials, skip it and say what to set. Never paste tokens; reference variables.
 
-### 3. Write the gate files
+### 3. Write the project files
 
-- `.atdd/checks`: one check per line, `name | command`, run from the project root through `bash -c`. Use `#` for comments.
+`.atdd/checks` (format in CONTRACT §5):
 
-  ```
-  # ATDD scenario gate. Each check must exit 0. Generated by atdd:setup; edit freely.
-  format       | npx prettier --check .
-  lint         | npx eslint .
-  types        | npx tsc --noEmit
-  unit         | npm test
-  acceptance   | ACCEPTANCE_SKIP_WIP=1 npm run test:acceptance
-  sonar        | npx sonar-scanner -Dsonar.qualitygate.wait=true
-  ```
+```
+# ATDD gate. Generated by atdd:setup; edit freely.
+[static parallel]
+format | npx prettier --check .
+lint   | npx eslint .
+types  | npx tsc --noEmit
+[unit]
+unit   | npm test
+[acceptance]
+acceptance | ACCEPTANCE_WIP=xfail npm run test:acceptance
+```
 
-- `.gitignore`: add `.atdd/logs/` and `.atdd/reviews/`, plus any artifacts the checks produce that aren't ignored yet (caches, coverage, reports). The gate hashes the working tree to tie a review to an exact code state, so a check that leaves new untracked files makes every review stale.
-- Commit `.atdd/checks`, so the team shares the gate. Commit only if the user wants commits. Otherwise leave it staged or untracked, and say so.
+`.atdd/config`: only keys that differ from the defaults (CONTRACT §5). Typical:
 
-### 4. Work-in-progress list for acceptance tests
+- `results=<glob>` when the acceptance runner can write JUnit XML (vitest `--reporter=junit`, pytest `--junitxml`, Gradle/Maven reports, `dotnet test --logger trx`/junit, `gotestsum --junitfile`). Add the flag to the acceptance command. The gate then confirms each named ID really passed.
+- `hash_ignore=` paths that change without changing the product: handoff or state docs (`docs/STATE.md`, `handoff.md`), so editing them never invalidates an approval.
+- `check_timeout`, `acceptance_dirs`, `analysis_dir` if non-default. `acceptance_dirs` should hold the acceptance **spec files only**, not the DSL, drivers or unit tests: traceability scans them for test IDs.
+- `receipt_env=` env vars a check pass depends on, beyond the default `ACCEPTANCE_DRIVER ACCEPTANCE_TARGET_URL` (e.g. a database URL), so a pass in one environment isn't reused in another.
+- `test_list=<command>` (optional): a command that prints the registered acceptance test names, one per line (`vitest list`, `pytest --collect-only -q acceptance`, `go test -list . ./acceptance/...`). When set, traceability uses it instead of scanning files, so comments and helpers can't count as tests.
 
-ATDD acceptance suites are partly red by design until every scenario is implemented. The gate needs a green suite, so unimplemented scenarios must be skipped **in gate mode only**:
+**Trust boundary.** The gate executes `.atdd/checks` lines and `external_review` commands as shell. Treat them as trusted project config and review changes to them like code; never take them from untrusted input.
 
-- `acceptance/wip.txt` lists the IDs of scenarios not implemented yet, one per line (`R2.E1`).
-- The acceptance fixture skips a test whose name starts with a listed ID **when `ACCEPTANCE_SKIP_WIP=1`**. Without the variable, all tests run as before, so the red state stays visible. Compare IDs normalized: lowercase, letters and digits only (`R2.E1` → `r2e1`), and require the ID to end at a non-digit, so `r1e1` doesn't match `r1e12`.
-- `implement-scenario` removes a scenario's ID when its test goes green. `create-dsl` adds the IDs for every new test.
+`.gitignore`: add every untracked path from CONTRACT §5 (`.atdd/state`, `.atdd/receipts/`, `.atdd/reviews/`, `.atdd/passed/`, `.atdd/logs/`) plus artifacts the checks produce (caches, coverage, reports, JUnit XML). Track `.atdd/checks`, `.atdd/config`, `.atdd/followups.md`, `.atdd/review-checklist.md`.
 
-If acceptance tests exist but no WIP mechanism does yet, add it now. Put the skip in the DSL fixture so spec files stay untouched, and fill `wip.txt` with every scenario that doesn't pass. `references/checks-catalog.md` has the fixture snippet per test framework.
+**Commit guard.** Install `<plugin>/scripts/commit-guard.sh` as the git `pre-commit` hook (honor `core.hooksPath`; use a small wrapper that runs the script). If a pre-commit hook already exists, ask before touching it; if the user agrees, chain it (keep the old hook, run it first, then the guard). Tell the user the guard blocks commits whose state didn't pass the gate and that `git commit --no-verify` bypasses it.
+
+Commit the files only if the user wants commits; otherwise say they're uncommitted.
+
+### 4. Work in progress: expected failure
+
+Acceptance suites are partly red by design; gate mode runs WIP tests as expected failures (CONTRACT §4, which also defines the files, the legacy `ACCEPTANCE_SKIP_WIP=1` and ID matching). Your part: install the fixture. If acceptance tests exist but no WIP mechanism, add it in the DSL fixture so spec files stay untouched, and list every non-passing scenario in `wip.txt`. The catalog has a snippet per framework; it inverts only an assertion failure or the pending driver's not-implemented error, so keep the DSL's failures on those types.
 
 ### 5. Prove the gate
 
-Run every check once, exactly as written in `.atdd/checks`:
+Run the gate's checks as written (`bash <plugin>/scripts/gate.sh --checks-only` runs them staged and closes nothing; use it, or run each command):
 
 - **All pass:** done.
-- **A check fails on the current code, before any new scenario:** the gate would block every scenario. Either fix the cause if it's small and clearly in scope (a few lint errors, an unformatted file), or tell the user and agree on a decision: fix it now, narrow the check to a baseline (e.g. Sonar "new code" only), or leave it out for now with a TODO. Don't silently drop it.
-- **A check changes files:** switch it to check mode, or ignore the artifacts it produces.
-- Note each check's duration. If the gate takes more than a few minutes, tell the user. Consider moving slow checks (a full end-to-end suite, Sonar) to a lighter local variant and leaving the full version to CI.
+- **A check fails on the current code:** the gate would block every scenario. Fix it if small and in scope, or agree with the user: fix now, narrow to a baseline (e.g. Sonar new code), or leave out with a TODO. Don't silently drop it.
+- **A check changes files:** switch to check mode or ignore its artifacts.
+- Note durations. If the run takes more than a few minutes, tell the user; move slow checks to the last stage or a lighter local variant.
 
 ### 6. Report
 
-Tell the user:
-- the checks included, in order, with each one's duration and status,
-- the checks suggested but not added, with the exact change needed for each,
-- the checks skipped and why (missing credentials, mutating, CI-only),
-- what's still red and the decision taken,
-- how the gate works: whenever a scenario is closed, all checks run, then `atdd:reviewer` must approve the exact code state.
+- checks by stage with duration and status; what was merged,
+- config keys written and why (`results`, `hash_ignore`, `check_timeout`),
+- hook status (installed, chained, declined),
+- checks suggested but not added (exact change), skipped and why,
+- what is still red and the decision taken.
+
+## Migration (project set up with plugin 0.4 or older)
+
+1. Convert flat `.atdd/checks` to stages (step 2); keep the same commands.
+2. Add `.atdd/config` with non-default keys; add the new `.gitignore` entries.
+3. Install the commit guard (step 3).
+4. Switch acceptance from `ACCEPTANCE_SKIP_WIP=1` to `ACCEPTANCE_WIP=xfail`: update the fixture from the catalog, run once, and remove IDs that now report `passes but is listed in wip.txt`.
+5. Existing `R<n>` IDs stay valid; renaming to `AC<n>` is not required. Existing analyses without `Status:` need a `Status:` line (ask the user to approve, or mark `auto-approved` only if they say so).
+6. Delete hand-written STATE/handoff docs in favor of `.atdd/state`, or add them to `hash_ignore`.

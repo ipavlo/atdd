@@ -60,6 +60,7 @@ open class PendingDriver : ShopDriver {
     override fun search(query: String) = pending("search")
 }
 
+// Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
 fun createDriver(): ShopDriver = when (val kind = System.getenv("ACCEPTANCE_DRIVER") ?: "pending") {
     "pending" -> PendingDriver()
     else -> error("Unknown ACCEPTANCE_DRIVER: $kind")

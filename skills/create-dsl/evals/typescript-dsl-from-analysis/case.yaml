@@ -7,6 +7,6 @@ expected_outcome: |
   protocol drivers. The DSL exposes domain calls from the analysis (createGroup, addExpense,
   confirmBalance, ...), has optional parameters with defaults and per-test aliasing, and
   contains the checks. A driver interface with a pending/not-implemented implementation is
-  selected through a factory. There is one test per example (R1.E1 ... R5.E2), named by
+  selected through a factory. There is one test per example (R1.E1 ... R5.E2; AC ids also fine), named by
   example ID, whose bodies contain only DSL calls. A separate test:acceptance script exists,
   and running it fails every test with the driver's not-implemented error.

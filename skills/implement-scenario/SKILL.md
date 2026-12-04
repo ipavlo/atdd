@@ -20,7 +20,10 @@ One scenario at a time keeps each step small, keeps the codebase always shippabl
 
 ## Ground rules
 
-- **The specification is fixed.** Don't edit the acceptance test, and don't weaken a DSL check to make it pass. If the scenario looks wrong or contradicts another one, stop and tell the user. That's a requirements conversation, not a coding decision. Adding DSL calls or defaults that keep the language channel-neutral is fine.
+Shared rules are in `<plugin>/CONTRACT.md`: flow (§1), WIP (§4), gate (§6), acceptance-test rules (§9), agent rules (§10). They are not repeated here.
+
+- **Analysis first (§1).** If the scenario needs behavior that isn't in the analysis, or a different result, edit the analysis first, with a one-line reason. Then change the test.
+- **The specification is fixed.** Outside the analysis-first rule above, don't edit the acceptance test, and don't weaken a DSL check to make it pass. If the scenario looks wrong or contradicts another one, stop and tell the user. That's a requirements conversation, not a coding decision. Adding DSL calls or defaults that keep the language channel-neutral is fine.
 - **Red for the right reason first.** Before writing code, run the chosen test and see it fail the way you expect. A test that's already green, or that fails for an unrelated reason, means your mental model is off.
 - **Production code is driven by a failing test.** Every piece of behavior you add exists because a test, acceptance or lower level, needed it. That's how the suite stays a complete description of the system.
 - **Nothing else breaks.** Previously green acceptance tests stay green. Scenarios not yet implemented stay red **for an understandable reason**. That's either the driver's not-implemented error, or, when they share operations with this scenario, their own domain check failing ("expected the expense to be rejected, but it was accepted"). Don't add logic to the driver or stub behavior to keep them "pending". A test failing on its own Then is an honest red. A raw crash from the system (`KeyError`, a stack trace from deep inside) is a weak reason, so prefer the domain-level failure if the code naturally gives one. Never implement the other scenario just to make its failure prettier.
@@ -82,23 +85,14 @@ Put lower-level tests where the project keeps them, with its existing unit-test 
 
 ### 5. Verify
 
-- Remove the scenario's ID from `acceptance/wip.txt` once its test passes, together with any other scenario that went green as a side effect. Leave the rest listed.
-- The chosen acceptance test passes with the real driver.
-- The whole acceptance suite, **run with the project's normal acceptance command** (not only with a hand-set env var): earlier green tests still pass, and each remaining red test fails for an understandable reason as above. Some scenarios may pass as a side effect because they need nothing more. That's fine: report them.
-- All unit and integration tests pass, and the build, type-check and linters are clean where the project has them.
-- Quick review of the diff: no code without a test that needed it, no test-only branches in production code (seams are fine, `if (testMode)` is not), and no business logic in the driver.
+- Run focused tests only: the scenario's acceptance test in its channel(s) and the unit tests you touched. The gate runs the full suites once (CONTRACT §10).
+- Remove the scenario's ID from `acceptance/wip.txt` once its test passes (CONTRACT §4).
+- Quick review of the diff: no code without a test that needed it, no test-only branches in production code (seams are fine), no business logic in the driver.
 
-### 6. Report
+### 6. Report and close
 
-Tell the user, briefly:
-- the scenario implemented and why it was picked (if you chose it),
-- production code added or changed, by layer or module,
-- the driver operations implemented, and which channel,
-- the tests added below the acceptance level, and what each one specifies,
-- the suite status: acceptance (green, and red grouped by reason: not implemented vs. behavior missing), unit and integration,
-- decisions and assumptions worth a look, and any requirement issue you hit,
-- the suggested next scenario.
+Send the CONTRACT §10 final report, plus the production code and driver operations (with channel) and a suggested next scenario.
 
-The scenario is done only when the plugin's gate passes: `bash <plugin>/scripts/gate.sh "<scenario IDs and title>"` from the project root, where `<plugin>` is two levels above this skill's base directory. Every check in `.atdd/checks` must pass, including the acceptance suite in WIP-skip mode, where everything not listed must be green. Then the `atdd:reviewer` agent must approve the exact code state. When the gate asks for a review, spawn the reviewer with the scenario IDs and title and the review key. Act on its findings, don't touch files between its approval and the next gate run, and run the gate again until it exits 0. (When `atdd:orchestrate` delegated the scenario to you, it runs the gate; stop at a green, verified scenario and report.)
+Close through the gate (CONTRACT §6): `bash <plugin>/scripts/gate.sh "<IDs and title>"`, where `<plugin>` is two levels above this skill's base directory. Follow the reviewer request the gate prints, fix findings, and rerun. Never read `.atdd/reviews/` or `.atdd/receipts/`. When `atdd:orchestrate` delegated the scenario to you, it runs the gate: stop at green and report.
 
-Don't commit unless the user asks or the project's workflow clearly expects it. When committing, one commit per scenario (`R2.E1: queue second reservation behind first`) keeps history aligned with the specification.
+Don't commit unless the user asks or the project's workflow expects it. One commit per scenario keeps history aligned with the specification.

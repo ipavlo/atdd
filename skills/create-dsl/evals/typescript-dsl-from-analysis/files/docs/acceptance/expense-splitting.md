@@ -1,7 +1,6 @@
-# Expense splitting: acceptance analysis
-
-> Source: product brief "Split bills with friends" (v2)
-> Status: draft, 2 open questions
+# Expense splitting
+Status: approved 2026-12-04 by product owner
+Source: product brief "Split bills with friends" (v2)
 
 ## Summary
 People in a group record shared expenses. Each expense is paid by one member and split between some or all members of the group. The app shows who owes whom and lets members record settlements.
@@ -101,7 +100,5 @@ People in a group record shared expenses. Each expense is paid by one member and
 | `confirmSettlementRejected(reason)` | check | reason ∈ {exceedsDebt} | | R5.E2 |
 
 ## Open questions and assumptions
-| ID | Question | Assumption used meanwhile | Affects |
-|---|---|---|---|
-| A1 | Can a member overpay, creating a reverse debt? | No, overpaying is rejected | R5.E2 |
-| Q2 | Can expenses be edited or deleted after being added? | Not in this iteration | — |
+- **A1** [open] Overpaying is rejected (no reverse debt). (affects R5.E2)
+- **Q2** [open] Can expenses be edited or deleted after being added? Not in this iteration.

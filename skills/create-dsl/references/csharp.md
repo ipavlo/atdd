@@ -60,6 +60,7 @@ public class PendingDriver : IShopDriver
 public static class Drivers
 {
     public static IShopDriver Create() =>
+        // Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
         (Environment.GetEnvironmentVariable("ACCEPTANCE_DRIVER") ?? "pending") switch
         {
             "pending" => new PendingDriver(),

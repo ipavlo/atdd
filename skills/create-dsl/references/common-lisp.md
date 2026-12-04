@@ -97,6 +97,7 @@ Generic functions are the driver interface. A real driver is a new class with me
   (pending driver-search query))
 
 (defun make-driver ()
+  ;; Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
   (let ((kind (or (uiop:getenv "ACCEPTANCE_DRIVER") "pending")))
     (cond ((string= kind "pending") (make-instance 'pending-driver))
           (t (error "Unknown ACCEPTANCE_DRIVER: ~a" kind)))))

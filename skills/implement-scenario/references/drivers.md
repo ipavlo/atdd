@@ -6,6 +6,9 @@
 - HTTP API driver
 - UI driver
 - Test-environment seams (clock, external services)
+- Channel fidelity and storage
+- Deployed target
+- Waiting
 - Selecting the driver
 
 Examples use the shop domain and TypeScript from the `create-dsl` references. The shape is the same in every language.
@@ -76,7 +79,7 @@ override async login(username: string, password: string): Promise<LoginResult> {
 
 - The mapping between status codes and domain results lives **here**, and only here. Tests and DSL never see HTTP.
 - An unexpected response is an error, not a rejection, so it surfaces as a broken system instead of a passing "rejected" check.
-- Read the base URL from configuration (`ACCEPTANCE_BASE_URL`). Start the system in the test command or a global setup if it isn't running already.
+- Read the base URL from configuration (`ACCEPTANCE_TARGET_URL`). Start the system in the test command or a global setup if it isn't running already.
 
 ## UI driver
 
@@ -98,6 +101,22 @@ Scenarios with clock control, notifications or external systems need **seams in 
 
 Build the seam because a test needs it, the same as any other code. Never add `if (process.env.TEST)` branches to production logic. Configuration that chooses an implementation at the composition root is fine.
 
+## Channel fidelity and storage
+
+Rules are in CONTRACT §9. For drivers:
+
+- A driver performs When and Then through the channel the actor uses (browser driver for a browser user, API driver for an API client). Seeding in Given may use a faster channel only if it yields the same precondition.
+- No direct storage access in drivers or the DSL: no SQL, no reading files or tables to check a result. If a check needs data, read it through the real channel. Durability and storage probes are integration tests below acceptance.
+- No internal fault injection from a driver.
+
+## Deployed target
+
+Every real driver reads `ACCEPTANCE_TARGET_URL` (fall back to `ACCEPTANCE_BASE_URL` for older setups). When set, the driver talks to that deployed system. Then it can't use in-process seams, so the clock and fakes go through test-only configuration of the deployed system. Use aliased unique data so tests don't collide on a shared system.
+
+## Waiting
+
+Wait for an event or an observable condition (a response, an element, a message in the inbox) with a bounded timeout. Never `sleep` for a fixed time.
+
 ## Selecting the driver
 
 ```ts
@@ -105,7 +124,7 @@ export function createDriver(): ShopDriver {
   switch (process.env.ACCEPTANCE_DRIVER ?? 'inprocess') {
     case 'pending': return new PendingDriver();
     case 'inprocess': return new InProcessDriver();
-    case 'api': return new ApiDriver(process.env.ACCEPTANCE_BASE_URL ?? 'http://localhost:3000');
+    case 'api': return new ApiDriver(process.env.ACCEPTANCE_TARGET_URL ?? 'http://localhost:3000');
     default: throw new Error(`Unknown ACCEPTANCE_DRIVER: ${process.env.ACCEPTANCE_DRIVER}`);
   }
 }

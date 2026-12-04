@@ -1,7 +1,7 @@
 {
   "name": "atdd",
-  "version": "0.4.0",
-  "description": "Acceptance test-driven development end to end: orchestrate the workflow, set up a quality gate (tests, linters, SonarQube...), analyze requirements into concrete examples, build a four-layer acceptance-test DSL, and implement scenarios outside-in. A scenario is done only when the gate passes: all checks plus an independent reviewer. scripts/progress.sh shows which scenarios are done. An \"ATDD progress\" pane (/atdd-progress) shows it live beside the chat.",
+  "version": "0.5.0",
+  "description": "Acceptance test-driven development end to end: criteria first, then tests. Orchestrate the workflow autonomously, set up a staged quality gate with commit guard, analyze requirements into approved acceptance criteria and examples, build a four-layer acceptance-test DSL, and implement scenarios outside-in. A scenario is done when the gate passes: traceability, staged checks, expected-failure WIP and an independent review. Capability close adds external review and retro. Shared rules in CONTRACT.md.",
   "author": {
     "name": "Pavlo Ishchenko"
   },

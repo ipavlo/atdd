@@ -105,6 +105,7 @@ from .pending import PendingDriver
 
 
 def create_driver() -> ShopDriver:
+    # Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
     kind = os.environ.get("ACCEPTANCE_DRIVER", "pending")
     if kind == "pending":
         return PendingDriver()

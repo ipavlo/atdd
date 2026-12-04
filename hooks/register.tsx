@@ -1,11 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Board } from '../types'
+import type { Board, ScenarioState } from '../types'
 import { parseProgress } from './progress'
 
 // ATDD progress pane: what scripts/progress.sh reports, kept beside the chat
-// and refreshed whenever acceptance/wip.txt or docs/acceptance/*.md change.
+// and refreshed whenever acceptance/wip*.txt, .atdd/state or docs/acceptance/*.md change.
 
 const PANE = 'atdd-progress'
 const TITLE = 'ATDD progress'
@@ -20,12 +20,27 @@ function emptyBoard(): Board {
   return { progress: null, error: null, isHidingDone: false }
 }
 
+const MARKS: Record<ScenarioState, { mark: string; color?: string; isDim?: boolean }> = {
+  done: { mark: '✓', color: 'success' },
+  active: { mark: '▶', color: 'warning' },
+  open: { mark: '○' },
+  noTest: { mark: '✗', color: 'error' },
+  exempt: { mark: '–', isDim: true },
+  notAutomated: { mark: '◇', isDim: true },
+}
+
 const isAtddProject = async ($: EngineInterface, root: string) =>
   $.fs.exists(`${root}/.atdd`)
 
 // What the progress depends on; a change means the script must run again.
 const signature = async ($: EngineInterface, root: string): Promise<string> => {
-  const paths = [`${root}/acceptance/wip.txt`]
+  const paths = [`${root}/acceptance/wip.txt`, `${root}/.atdd/state`, `${root}/.atdd/config`]
+  const wipDir = `${root}/acceptance`
+  if (await $.fs.exists(wipDir)) {
+    for (const entry of await $.fs.list(wipDir)) {
+      if (entry.kind === 'file' && /^wip-.+\.txt$/.test(entry.name)) paths.push(`${wipDir}/${entry.name}`)
+    }
+  }
   const docs = `${root}/docs/acceptance`
   if (await $.fs.exists(docs)) {
     for (const entry of await $.fs.list(docs)) {
@@ -59,7 +74,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({
       name: 'atdd-progress',
-      description: 'Show ATDD scenario progress (done / open) in a pane',
+      description: 'Show ATDD scenario progress (done / active / open) in a pane',
     })
     const root = await $.session.root()
     if (!(await isAtddProject($, root))) return started
@@ -104,15 +119,28 @@ export const register: Register = on => {
     }
 
     const filled = progress.total === 0 ? 0 : Math.round((progress.done / progress.total) * width)
+    const scenarios = progress.analyses.flatMap(a => a.capabilities.flatMap(c => c.items))
+    const activeItems = progress.active.map(
+      id => scenarios.find(i => i.id === id) ?? { id, title: '', state: 'active' as const },
+    )
 
     return (
       <Box flexDirection="column">
+        {activeItems.map(item => (
+          <Text weight="bold" color="warning">
+            ▶ {item.id} {item.title}
+          </Text>
+        ))}
         <Text weight="bold">
           Done {progress.done} of {progress.total}
         </Text>
         <Text>
           <Text color="success">{'█'.repeat(filled)}</Text>
           <Text dimColor>{'░'.repeat(width - filled)}</Text>
+        </Text>
+        <Text dimColor>
+          open {progress.open} · no test {progress.noTest} · open assumptions{' '}
+          {progress.openAssumptions} · unapproved {progress.unapproved}
         </Text>
         {error && <Text color="error">{error}</Text>}
         <Button
@@ -122,20 +150,34 @@ export const register: Register = on => {
         >
           {isHidingDone ? 'Show done (h)' : 'Hide done (h)'}
         </Button>
-        {progress.capabilities.map(capability => {
-          const done = capability.items.filter(i => i.isDone).length
-          const shown = isHidingDone ? capability.items.filter(i => !i.isDone) : capability.items
+        {progress.analyses.map(analysis => {
+          const isCollapsed = analysis.capabilities.length === 0
+          if (isCollapsed && isHidingDone) return null
 
           return (
             <Box flexDirection="column" marginTop={1}>
-              <Text weight="bold" color={done === capability.items.length ? 'success' : undefined}>
-                {capability.title} ({done}/{capability.items.length})
+              <Text weight="bold" color={analysis.done === analysis.total ? 'success' : undefined}>
+                {analysis.file} {analysis.status} ({analysis.done}/{analysis.total})
               </Text>
-              {shown.map(item => (
-                <Text color={item.isDone ? 'success' : undefined}>
-                  {item.isDone ? '✓' : '○'} {item.id} {item.title}
-                </Text>
-              ))}
+              {analysis.capabilities.map(capability => {
+                const shown = isHidingDone
+                  ? capability.items.filter(i => i.state !== 'done')
+                  : capability.items
+                if (shown.length === 0) return null
+
+                return (
+                  <Box flexDirection="column">
+                    <Text weight="bold">{capability.title}</Text>
+                    {shown.map(item => (
+                      <Text color={MARKS[item.state].color} dimColor={MARKS[item.state].isDim}>
+                        {MARKS[item.state].mark} {item.id} {item.title}
+                        {item.channel ? ` (exempt: ${item.channel})` : ''}
+                        {item.assumesOpen ? ` (assumes open ${item.assumesOpen})` : ''}
+                      </Text>
+                    ))}
+                  </Box>
+                )
+              })}
             </Box>
           )
         })}

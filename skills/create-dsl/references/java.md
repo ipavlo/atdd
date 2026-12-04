@@ -77,6 +77,7 @@ public class PendingDriver implements ShopDriver {
 
 public final class Drivers {
     public static ShopDriver create() {
+        // Real drivers read ACCEPTANCE_TARGET_URL: set, they talk to that deployed system (CONTRACT §9).
         String kind = Objects.requireNonNullElse(System.getenv("ACCEPTANCE_DRIVER"), "pending");
         return switch (kind) {
             case "pending" -> new PendingDriver();

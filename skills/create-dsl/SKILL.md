@@ -8,7 +8,7 @@ description: Step 2 of acceptance test-driven development (ATDD). From a require
 The goal: every acceptance test reads like the example it came from.
 
 ```
-test "R2.E1 second member is queued behind the first":
+test "AC2.E1 second member is queued behind the first":
     catalog.addTitle("Dune")
     catalog.lendCopy("Dune")
     member.reserve("alice", "Dune")
@@ -18,6 +18,8 @@ test "R2.E1 second member is queued behind the first":
 
 No HTTP, no selectors, no SQL, no JSON, no sleeps, no assertions on raw data. All of that lives in layers below.
 
+The shared rules are in `<plugin>/CONTRACT.md` (the plugin root is two levels above this skill's base directory): §3 IDs and matching, §4 work in progress, §9 acceptance-test rules. Follow them; this file does not repeat them.
+
 ## The four layers (Dave Farley)
 
 ```
@@ -26,6 +28,7 @@ No HTTP, no selectors, no SQL, no JSON, no sleeps, no assertions on raw data. Al
 ├──────────────────────┤
 │ 2. DSL               │  Turns intent into operations: fills in defaults,
 │                      │  maps aliases to unique real values, runs checks.
+│                      │  Reaches the system ONLY through drivers.
 ├──────────────────────┤
 │ 3. Protocol drivers  │  Knows how to talk to the system through ONE
 │                      │  channel (UI, REST, CLI, in-process, ...).
@@ -43,9 +46,11 @@ Each layer can change without touching the one above. A UI redesign changes a dr
 
 ### 1. Find the analysis
 
-Look for the analysis the user points to, or `docs/acceptance/*.md`. Use its rules and examples (the tests), its glossary (the names), and its candidate DSL vocabulary (the starting point for the DSL surface).
+Look for the analysis the user points to, or `docs/acceptance/*.md` (or `analysis_dir`). Use its criteria and examples (the tests), its glossary (the names), and its candidate DSL vocabulary (the starting point for the DSL surface).
 
-If there is no analysis but the user gave acceptance criteria, work from those. Pull out concrete examples and the step vocabulary yourself, and save a short analysis next to the code so the tests stay traceable. If the requirements are too vague to produce concrete examples, say so and suggest running `analyze-requirements` first. A DSL built on vague requirements locks in the vagueness.
+**Check its `Status:` header** (CONTRACT §2). If it is `draft`, refuse to build tests and ask for approval. Build from a draft only if the user explicitly says to proceed. Then set `Status: auto-approved <date> (unreviewed)` and say so in the report. **An example that asserts the result of an `[open]` assumption is not implemented as a test until the assumption is confirmed or the example is rewritten.** Don't write it; list it in the report, and orchestrate asks the user at that point (a stop point, CONTRACT §10), not at capability close. Examples that merely touch an assumption without asserting its outcome are fine.
+
+If there is no analysis but the user gave acceptance criteria, pull out concrete examples and the step vocabulary yourself and **write the analysis file first** (`docs/acceptance/<feature>.md`, CONTRACT §2 format) with `Status: draft`. Get approval before generating any test; `Status: auto-approved <date> (unreviewed)` is allowed only if the user said to proceed without review. Never generate tests from criteria that exist only in chat. If the requirements are too vague to produce concrete examples, say so and suggest running `analyze-requirements` first. A DSL built on vague requirements locks in the vagueness.
 
 ### 2. Detect the language and test setup
 
@@ -92,19 +97,20 @@ Implement this once, as a small alias registry created per test (in the fixture)
 - One driver interface for the system, or one per area if the system is large. Its methods are **system operations with concrete values**: `reserve(memberId, titleId) → ReservationResult`, `queuePosition(memberId, titleId) → number`. They are still channel-neutral (no URLs, selectors, or status codes in the signature), so a UI driver and an API driver can both implement it.
 - Drivers return plain data (results, small records). The DSL decides pass or fail.
 - Provide a single **`PendingDriver`** whose methods all throw a clear `NotImplemented("<operation>")`. The fixture picks the driver through one factory, e.g. from an env var such as `ACCEPTANCE_DRIVER`, so later steps can plug in real drivers without touching the DSL or tests. Make the pending driver extensible (not `final`/`sealed`, methods overridable): real drivers subclass it and override operations as scenarios get implemented.
-- Test-environment needs from the analysis (clock control, fake notifications, external-system stubs) get their own small interfaces next to the driver, also pending for now.
+- Test-environment interfaces (clock control, fakes of external systems) exist only for third-party edges and test-controlled time, never for the system's own components. They sit next to the driver, also pending for now.
+- The factory supports an in-process target and a deployed one (`ACCEPTANCE_TARGET_URL`); clocks are per test (CONTRACT §9).
 
 ### 6. Write the acceptance tests
 
-- **One test per example** in the analysis. The name is the example ID plus its title (`R3.E2 fourth reservation is rejected`), so a failure points straight to the requirement. Group the tests by capability, one file per capability or per feature.
+- **One test per example** in the analysis, never an umbrella test for several examples. The name is the example ID plus its title (`AC3.E2 fourth reservation is rejected`; CONTRACT §3). Group the tests by capability, one file per capability or per feature.
+- **Channel coverage:** when the system has several channels, keep a matrix in the analysis of which examples run on which channel. An example that cannot run on a channel is exempted in `acceptance/wip-<channel>.txt` with a `# reason`.
 - Body: DSL calls only, typically 3 to 8 lines that mirror Given / When / Then. Blank lines between the three parts help.
 - No loops, conditionals, try/catch, literals for ids, or sleeps in tests. If a test seems to need them, the DSL is missing a call.
-- Givens go through the same actions a real actor would use, not database inserts, so the tests exercise the real behavior.
 - A given like "Bob owes Alice 30.00" may deserve its own DSL call (e.g. `addDebt`) when several tests share it. Build it from the existing actions, and make sure it relies only on rules the analysis states. If building it needs an unconfirmed assumption (say, that a payer may be left out of the split), choose a combination of actions that avoids the assumption. If none exists, record the assumption in the DSL's doc comment and in your report.
 
 ### 7. Wire it up and run it
 
-- **Work-in-progress list:** add every new test's scenario ID to `acceptance/wip.txt`, one per line. Also add the fixture-level skip that applies **only** when `ACCEPTANCE_SKIP_WIP=1`. The plugin's scenario gate runs the acceptance suite in that mode, so it can require green while scenarios are still unimplemented. Normal runs still show every red test. The matching rule and a snippet per test framework are in the `setup` skill's `references/checks-catalog.md`.
+- **Work-in-progress list:** add every new test's example ID to `acceptance/wip.txt` (CONTRACT §4); the fixture snippets per framework are in the `setup` skill's `references/checks-catalog.md`.
 
 - Keep acceptance tests apart from unit tests (their own directory, plus their own command or tag such as `npm run test:acceptance`, a `pytest` marker, or a Gradle task). They will run against a deployed system later and must not slow down the unit-test loop.
 - Run them. Expect **every test to fail with the PendingDriver's not-implemented error**. Failures caused by compile errors, imports, missing fixtures, or typos are bugs in what you wrote, so fix them. If the runner can't be executed in this environment, at least type-check or compile, and say what you couldn't run.

@@ -2,7 +2,7 @@ schema_version: "1.1"
 name: coworking-room-booking
 expected_outcome: |
   A markdown acceptance analysis saved in the repo (docs/acceptance/...) with actors and
-  channels, a glossary, rules each illustrated by concrete Given/When/Then examples with
+  channels, a glossary, acceptance criteria (AC ids) each illustrated by concrete Given/When/Then examples with
   IDs, boundary and failure cases (adjacent bookings, exactly 5 hours, the 2-hour cancellation
   boundary), explicitly marked assumptions and open questions for the ambiguous parts
   (charge amount, whether cancelled hours return to the quota, maintenance overlapping existing

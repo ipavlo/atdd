@@ -7,9 +7,11 @@ description: Step 1 of acceptance test-driven development (ATDD). Turns raw requ
 
 You are turning loose requirements into an **acceptance analysis**: a short document that a product owner can read and agree with, and that a developer (or the `create-dsl` skill, step 2) can turn almost mechanically into executable acceptance tests.
 
+The format, IDs, status values and assumption rules are in `<plugin>/CONTRACT.md` §1–2 (the plugin root is two levels above this skill's base directory). Follow it; this file only adds how to do the analysis.
+
 Three things make an analysis useful downstream, so put your effort there:
 
-1. **Concrete examples.** "Members can reserve books" is a wish. "Alice reserves *Dune*, which has 0 copies on the shelf → she is 1st in the queue" is a test. Every rule needs at least one example with real-looking values.
+1. **Concrete examples.** "Members can reserve books" is a wish. "Alice reserves *Dune*, which has 0 copies on the shelf → she is 1st in the queue" is a test. Every acceptance criterion needs at least one example with real-looking values.
 2. **One consistent domain language.** The words chosen here become method names in the DSL and live in the test suite for years. Pick one term per concept and stick to it.
 3. **What, not how.** Requirements describe what the system does for someone, not which button they click. If a step would change when the UI is redesigned or the API is swapped for a CLI, it is describing *how*, and it does not belong here.
 
@@ -31,14 +33,16 @@ Three things make an analysis useful downstream, so put your effort there:
 - **Goals**: what each actor is trying to achieve. Each goal usually becomes one capability section.
 - **Channels**: how actors will reach the system (web UI, REST API, CLI, message queue, mobile). Tests won't mention them, but later steps build one protocol driver per channel, so record them now.
 
-### 3. Map rules and examples (example mapping)
+### 3. Map criteria and examples (example mapping)
 
-For each capability, work through **Rule → Examples → Questions**:
+For each capability, work through **Acceptance criterion → Examples → Questions**:
 
-- A **rule** is one business constraint or behavior ("A member may hold at most 3 reservations").
-- **Examples** illustrate the rule with concrete data. Cover the happy path, then the boundaries (exactly at the limit, one over), then failures and edge cases (empty, duplicate, unauthorized, not found, concurrent). Two to five examples per rule is typical. More usually means the rule is really two rules.
-- Phrase each example as **Given / When / Then** in domain language, with concrete values. Keep it to the facts that matter for this rule and leave out incidental data. The DSL will supply defaults for everything else.
-- Give every rule and example an ID (`R1`, `R1.E2`). Tests will reference these IDs, which keeps requirements and tests traceable.
+- An **acceptance criterion** (AC) is one business rule or behavior ("A member may hold at most 3 reservations"). Keep an optional source link (story or ticket) per AC.
+- **Examples** illustrate the rule with concrete data. Cover the happy path, then the boundaries (exactly at the limit, one over), then failures and edge cases (empty, duplicate, unauthorized, not found, concurrent). Two to five examples per rule is typical. More usually means the AC is really two.
+- Phrase each example as **Given / When / Then** in domain language, with concrete values. Keep it to the facts that matter for this AC and leave out incidental data. The DSL will supply defaults for everything else.
+- Give every criterion and example an ID (`AC1`, `AC1.E2`). Tests reference these IDs. Legacy `R1` / `R1.E2` ids in older analyses stay valid.
+- One example = one behavior. No umbrella example that stands for a whole capability (such as "works the same on the web").
+- If an example cannot be automated, mark it `(not automated: reason)`.
 
 **Separating what from how:**
 
@@ -51,10 +55,10 @@ For each capability, work through **Rule → Examples → Questions**:
 
 ### 4. Questions and assumptions
 
-Don't silently invent business rules. When something is ambiguous or missing:
+Don't silently invent business rules. Assumptions are about requirements only. Implementation decisions (transactions, leases, locks, internal states, storage) are design, not requirements: keep them out of the analysis. When something is ambiguous or missing:
 
 - If a few answers would **change the shape** of the analysis (who the actors are, whether a whole capability exists), ask the user before writing, and keep it to a handful of pointed questions with a suggested default for each.
-- Otherwise keep going: make a reasonable **assumption**, mark it inline (`⚠ Assumption A2: ...`), and list it with the open questions at the end so the user can confirm or correct it in one pass.
+- Otherwise keep going: make a reasonable **assumption** and list it at the end as `- **A2** [open] ... (affects AC1.E1)`; questions are `- **Q1** [open] ...`. An example that relies on an assumption says `(assumes A2)`. The user confirms or rejects them in one pass; update the status.
 
 A good analysis surfaces the questions the stakeholders hadn't thought of yet. Finding them is a big part of what this step is for.
 
@@ -75,23 +79,23 @@ Some details are about the test, not the domain. Examples are clock control ("gi
 
 ### 6. Write the document
 
-Save to `docs/acceptance/<feature-slug>.md` unless the project already keeps analyses somewhere else or the user names a path. Use the template below. Keep it tight: the reader should be able to review it in a few minutes.
+Save to `docs/acceptance/<feature-slug>.md` (or `analysis_dir` from `.atdd/config`, or a path the user names). Use the template below. Start with `Status: draft`. Keep it tight: the reader should be able to review it in a few minutes.
 
 ### 7. Report back
 
 Tell the user, briefly:
 - where the file is,
-- how many rules and examples it has, and the DSL objects you proposed,
+- how many criteria and examples it has, and the DSL objects you proposed,
 - the open questions and assumptions that most need their answer,
+- that the analysis is `draft` and ask for approval. On approval set `Status: approved <date> by <who>`. If the user said to proceed without review, set `Status: auto-approved <date> (unreviewed)` and say so,
 - that the next step is building the DSL and tests from it (the `create-dsl` skill).
 
 ## Template
 
 ```markdown
-# <Feature name>: acceptance analysis
-
-> Source: <where the requirements came from: ticket, doc, conversation>
-> Status: draft, N open questions
+# <Feature name>
+Status: draft
+Source: <ticket, doc or conversation>
 
 ## Summary
 <2–4 sentences: what this feature does and for whom.>
@@ -108,14 +112,15 @@ Tell the user, briefly:
 
 ### C1. <Capability, phrased as the actor's goal>
 
-**R1. <Rule>**
-- **R1.E1 <short example title>**
+**AC1. <Acceptance criterion: one business rule>**  (source: <story/ticket>, optional)
+- **AC1.E1 <short example title>**
   Given <context, concrete values>
   When <single action>
   Then <observable outcome>
-- **R1.E2 ...**
+- **AC1.E2 <title>** (assumes A1)
+- **AC1.E3 <title>** (not automated: <reason>)
 
-**R2. ...**
+**AC2. ...**
 
 ## Out of scope
 - <explicitly excluded behavior, so nobody writes tests for it>
@@ -125,16 +130,16 @@ Tell the user, briefly:
 ### `<dslObject>` (<actor or area>)
 | Call | Kind | Parameters (default) | Meaning | Used in |
 |---|---|---|---|---|
-| `registerMember(name, email?=generated)` | action | ... | ... | R1.E1, R2.E3 |
-| `confirmQueuePosition(member, book, position)` | check | ... | ... | R3.E1 |
+| `registerMember(name, email?=generated)` | action | ... | ... | AC1.E1, AC2.E3 |
+| `confirmQueuePosition(member, book, position)` | check | ... | ... | AC3.E1 |
 
 ### Test-environment
 | Call | Purpose | Used in |
 |---|---|---|
 
 ## Open questions and assumptions
-| ID | Question | Assumption used meanwhile | Affects |
-|---|---|---|---|
+- **Q1** [open] <question>
+- **A2** [open] <assumption used meanwhile> (affects AC1.E1)
 ```
 
 A complete worked example lives in `references/example-analysis.md`. Read it when you want to calibrate the level of detail, especially for your first analysis in a session.

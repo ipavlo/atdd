@@ -12,7 +12,7 @@ Test cases   →   DSL   →   Protocol drivers   →   System under test
 The tests end up as short as the examples they came from:
 
 ```ts
-test('R2.E1 second member is queued behind the first', async ({ catalog, member }) => {
+test('AC2.E1 second member is queued behind the first', async ({ catalog, member }) => {
   await catalog.addTitle('Dune', { copies: 1 });
   await catalog.lendCopy('Dune');
   await member.reserve('alice', 'Dune');
@@ -23,37 +23,53 @@ test('R2.E1 second member is queued behind the first', async ({ catalog, member 
 });
 ```
 
+## Flow
+
+**Requirements → analysis (acceptance criteria + examples) → approval → acceptance tests → implementation, one scenario at a time.** A test exists only for an example in an approved analysis; new behavior gets its example first. `CONTRACT.md` is the single spec of these rules (analysis format and IDs `AC1.E2`, gate, WIP, state files, capability close, agent duties). Skills reference it instead of repeating it.
+
 ## Skills
 
 | Step | Skill | Produces |
 |---|---|---|
-| all | `atdd:orchestrate` | Runs the whole workflow and resumes from the project's state. Existing project: setup if the gate is missing, then analysis, DSL and the scenario loop. Greenfield: analysis first, then the language and stack decision, a minimal scaffold, setup, DSL and the scenario loop. It stops for the user only at the analysis checkpoint, the stack choice, or when blocked |
-| 0 | `atdd:setup` | Analyzes the project (CI config, linters, formatters, type checkers, test suites, SonarQube, security scanners) and writes `.atdd/checks`: the read-only, non-interactive commands the scenario gate runs. It proves each one, adds the acceptance work-in-progress skip, and suggests missing tools without installing them |
-| 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors and channels, glossary, rules with concrete Given/When/Then examples (IDs like `R1.E2`), open questions and assumptions, and a candidate DSL vocabulary |
-| 2 | `atdd:create-dsl` | The DSL (per-test alias registry, optional parameters with defaults, checks in domain language), a protocol-driver interface with a `PendingDriver`, and one acceptance test per example. Tests run and fail with "not implemented", the correct ATDD red state |
-| 3 | `atdd:implement-scenario` | One scenario taken from red to green, outside-in: the real protocol-driver operations it needs (in-process, API or UI), the production code, and unit and integration tests at lower levels where the rules have more cases than the example. Other scenarios stay red for the right reason |
+| all | `atdd:orchestrate` | Runs the whole workflow and resumes from `.atdd/state` and progress. Continues scenario after scenario without asking; stops only for analysis approval, behavior-changing questions, a scenario rejected twice, assumptions at capability close, or a failing check it can't fix. Closes each capability |
+| 0 | `atdd:setup` | Analyzes the project and writes staged `.atdd/checks`, `.atdd/config`, `.gitignore` entries, the commit-guard hook and the WIP expected-failure fixture. Merges duplicate checks, proves the gate |
+| 1 | `atdd:analyze-requirements` | `docs/acceptance/<feature>.md`: actors, glossary, acceptance criteria `AC<n>` with examples `AC<n>.E<m>`, `Status` (approval record), assumptions with status, candidate DSL |
+| 2 | `atdd:create-dsl` | The four-layer DSL, drivers with a `PendingDriver`, one test per example. Red for the right reason |
+| 3 | `atdd:implement-scenario` | One scenario red to green, outside-in, with focused tests only |
 
-## Scenario gate and reviewer
+## Gate
 
-`scripts/gate.sh "<scenario IDs and title>"` decides when a scenario is done. `atdd:orchestrate` and `atdd:implement-scenario` run it from the project root whenever they close a scenario, in every project that has an `.atdd/` directory:
+`scripts/gate.sh "<IDs and title>"` closes a scenario; `gate.sh --chore "<reason>"` closes non-scenario work (tooling, refactoring); `--fresh` ignores the receipt. Exit 0 = done, 2 = blocked with a short reason. Steps (CONTRACT §6):
 
-1. Every check in `.atdd/checks` (`name | command` per line) must pass. Failures keep the scenario open and show the last 40 lines of output (full logs in `.atdd/logs/`). Acceptance tests run with `ACCEPTANCE_SKIP_WIP=1`, which skips scenarios listed in `acceptance/wip.txt`, so the gate can require green before every scenario is done.
-2. Checks must not change the working tree: artifacts must be gitignored, and formatters must run in check mode.
-3. The `atdd:reviewer` agent (`agents/reviewer.md`) must have approved the exact code state. Its verdict is stored in `.atdd/reviews/<tree hash>`, so any later change makes the approval stale.
+1. **Scenario identity:** each ID exists in an approved analysis, isn't in `wip.txt`, has a test.
+2. **Traceability:** every test ID is in an analysis; every example has a test (or is `not automated`).
+3. **Checks** from `.atdd/checks`, in **stages** (cheap static first, parallel within a stage, fail-fast between stages), per-check timeout, history in `.atdd/logs/runs.tsv`. A pass is a **receipt** per content hash, so after the review the checks aren't re-run. The hash is checked again after the checks; files changed by a check block the gate.
+4. **Results:** with `results=` set, named IDs must be passed test cases in the JUnit XML.
+5. **Review:** `atdd:reviewer` (model from `reviewer_model`) approves the exact content hash. The gate then writes `.atdd/passed/<hash>`.
 
-The gate exits 0 when the scenario is done and 2 otherwise, with what to do next on stderr. It needs `git` and `bash` (Git Bash on Windows). A known limit: the main agent could write a review record itself. The rules forbid it, but the script can't prove who wrote the file.
+The **commit guard** (`scripts/commit-guard.sh`, a pre-commit hook installed by setup) blocks commits whose state didn't pass. Acceptance tests run with `ACCEPTANCE_WIP=xfail`: a WIP test is expected to fail, and one that passes fails the run until removed from `acceptance/wip.txt`. `acceptance/wip-<channel>.txt` holds permanent per-channel exemptions with reasons. Needs `git` and `bash`.
 
-The gate needs no hooks and no task tools. If your session has Claude Code's task tools, the orchestrator may mirror the backlog as tasks, but nothing depends on them.
+## Config and state
+
+`.atdd/config` (key=value, all optional): `analysis_dir`, `acceptance_dirs`, `results`, `reviewer_model`, `check_timeout`, `hash_ignore`, `require_approved_analysis`, `external_review` (`none`, `codex` or a command), `receipt_env` (env vars a check pass depends on; default `ACCEPTANCE_DRIVER ACCEPTANCE_TARGET_URL`). `test_list` (optional): a command printing the registered acceptance test names, one per line; when set, traceability uses it instead of scanning files. `acceptance_dirs` should point at spec files only, not DSL, drivers or unit tests. `.atdd/state`, receipts, reviews, passed markers and logs are untracked; `checks`, `config`, `followups.md` and `review-checklist.md` are tracked. See CONTRACT §5.
+
+**Trust boundary.** The gate runs `.atdd/checks` lines and `external_review` commands as shell. Treat them as trusted project config and review changes to them like code.
 
 ## Progress
 
-`scripts/progress.sh` lists every example in `docs/acceptance/*.md` by capability, marked `[x]` done (not in `acceptance/wip.txt`, so kept green by the gate) or `[ ]` open, with a `Done: N of M` total. The orchestrator shows it when it summarizes the state, after scenarios, and in its final report.
+`scripts/progress.sh [--all] [filter]` lists examples by capability with a state per example: `[x]` done (a test exists and isn't in WIP; the gate keeps it green, but progress itself doesn't run tests), `[~]` active, `[ ]` open (WIP), `[!]` no test, `[-]` exempt on a channel, `[n]` not automated. It flags examples that rest on open assumptions, and counts unapproved analyses. A filter (analysis file, capability or ID prefix) shows one part; finished analyses collapse to one line unless `--all`. Orchestrate prints one line per scenario and the full listing at capability close.
 
-In a project with `.atdd/`, the plugin's hooks module (`hooks/register.tsx`, a Claude Code mod) opens an **ATDD progress** pane beside the chat: `Done N of M`, each capability with its scenarios done or open, and `h` to hide the done ones. It runs `progress.sh` again whenever `acceptance/wip.txt` or `docs/acceptance/*.md` change. `/atdd-progress` reopens it. Test it with `claude plugin test .`.
+In a project with `.atdd/`, the hooks module (`hooks/register.tsx`) opens an **ATDD progress** pane beside the chat; `/atdd-progress` reopens it. Test it with `claude plugin test .`.
 
-Language is detected from the project. References are included for TypeScript, Python, Java, Kotlin, C#, Go and Common Lisp.
+## Capability close
 
-More steps will be added later.
+When a capability's last scenario passes, orchestrate runs (CONTRACT §8, details in `skills/orchestrate/references/capability-close.md`): a fresh gate, one external review of the whole capability (`external_review`, e.g. Codex, bounded retry), triage of follow-ups and findings (analysis-first example, fix through the gate, or won't fix), assumption review with the user, a retro that feeds `.atdd/review-checklist.md`, a test-layer refactor via `--chore`, and a deployed smoke run with `ACCEPTANCE_TARGET_URL`.
+
+## Upgrading from 0.4
+
+Run `atdd:setup` in the project. It converts `.atdd/checks` to stages, writes `.atdd/config`, updates `.gitignore`, installs the commit guard and moves acceptance from `ACCEPTANCE_SKIP_WIP=1` (still supported) to `ACCEPTANCE_WIP=xfail`. Existing `R<n>.E<m>` IDs stay valid; renaming to `AC<n>` is not required. Add a `Status:` line to existing analyses. Hand-written STATE/handoff files can go, or be listed in `hash_ignore`.
+
+Languages with references: TypeScript, Python, Java, Kotlin, C#, Go, Common Lisp.
 
 ## Install
 
@@ -66,12 +82,13 @@ More steps will be added later.
 
 ```
 .claude-plugin/        plugin.json, marketplace.json
+CONTRACT.md            shared rules for skills, reviewer and scripts
 agents/                reviewer.md (scenario-gate reviewer)
-scripts/               gate.sh (scenario gate), progress.sh (done / open per scenario)
+scripts/               gate.sh, lib.sh, trace.sh, commit-guard.sh, progress.sh
 hooks/                 register.tsx (progress pane mod), progress.ts, register.test.tsx
 types/                 index.d.ts (the pane's state contract)
 skills/
-  orchestrate/           SKILL.md
+  orchestrate/           SKILL.md, references/capability-close.md
   setup/                 SKILL.md, references/checks-catalog.md
   analyze-requirements/  SKILL.md, references/example-analysis.md, evals/
   create-dsl/            SKILL.md, references/<language>.md, evals/
